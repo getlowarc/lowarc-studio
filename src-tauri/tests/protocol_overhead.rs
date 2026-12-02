@@ -47,7 +47,7 @@ process.stdin.on("data", (chunk) => {{
     .unwrap();
 }
 
-fn spawn(dir: &std::path::Path, id: &str) -> ProcessModule {
+fn spawn(dir: &std::path::Path, id: &str, requires: Vec<String>) -> ProcessModule {
     let desc: ProcessDescriptor =
         serde_json::from_str(r#"{"command":"node","args":["module.js"],"wantsFrames":true,"timeoutMs":10000}"#).unwrap();
     let log: LogFn = Arc::new(|_, _| {});
@@ -56,7 +56,7 @@ fn spawn(dir: &std::path::Path, id: &str) -> ProcessModule {
         &desc,
         id.to_string(),
         id.to_string(),
-        vec![],
+        requires,
         vec![],
         log,
         Arc::new(AtomicBool::new(false)),
@@ -72,38 +72,69 @@ fn stats(mut v: Vec<f64>) -> (f64, f64, f64, f64) {
     (v[0], at(0.5), at(0.95), v[v.len() - 1])
 }
 
-/// One line of results per scenario.
-fn measure(label: &str, module_count: usize, payload: usize, frames: usize) {
-    let root = std::env::temp_dir().join(format!("lowarc_overhead_{}_{}", std::process::id(), label.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect::<String>()));
+/// How the modules are wired to each other, which is what decides whether the expensive inbound
+/// path runs at all. The first version of this benchmark wired nothing, so every module published
+/// into a `shared` map that was never fed back and never read: it measured the outbound half only,
+/// and no amount of payload could move the half that actually costs.
+#[derive(Clone, Copy, PartialEq)]
+enum Wiring {
+    /// Nobody requires anybody. The floor: one write and one read per module.
+    None,
+    /// m1 requires m0, m2 requires m1, and so on. One consumer per producer.
+    Chain,
+    /// Every module requires every earlier one, which is the shape a gathered contract makes:
+    /// several providers, consumers reading all of them.
+    FanIn,
+}
+
+fn measure(label: &str, module_count: usize, payload: usize, frames: usize, wiring: Wiring) {
+    let safe: String = label.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+    let root = std::env::temp_dir().join(format!("lowarc_overhead_{}_{}", std::process::id(), safe));
     let _ = std::fs::remove_dir_all(&root);
 
     let mut modules = Vec::new();
     for i in 0..module_count {
+        let requires: Vec<String> = match wiring {
+            Wiring::None => vec![],
+            Wiring::Chain => if i == 0 { vec![] } else { vec![format!("m{}", i - 1)] },
+            Wiring::FanIn => (0..i).map(|j| format!("m{j}")).collect(),
+        };
         let dir = root.join(format!("m{i}"));
         write_noop_module(&dir, payload);
-        let mut m = spawn(&dir, &format!("m{i}"));
+        let mut m = spawn(&dir, &format!("m{i}"), requires);
         assert!(m.compile("", ""), "compile should succeed");
         assert!(m.start(&json!({})), "start should succeed");
         modules.push(m);
     }
 
-    let shared = serde_json::Map::<String, Value>::new();
-    // Discard the first few: the first frame through a fresh pipe is not representative.
-    for _ in 0..20 {
-        for m in &modules {
-            m.frame(1.0 / 60.0, &shared);
+    // Exactly what spawn_and_run does: a reply's publish is merged into shared under the module's
+    // own id, so the next module's frame request carries it.
+    let mut shared = serde_json::Map::<String, Value>::new();
+    let tick = |modules: &Vec<ProcessModule>, shared: &mut serde_json::Map<String, Value>, out: &mut Vec<f64>| {
+        for m in modules {
+            let Some((_, reply, ms)) = m.frame(1.0 / 60.0, shared) else { continue };
+            if let Some(publish) = reply.get("publish").and_then(|p| p.as_object()) {
+                shared
+                    .entry(m.id.clone())
+                    .or_insert_with(|| Value::Object(Default::default()))
+                    .as_object_mut()
+                    .unwrap()
+                    .extend(publish.clone());
+            }
+            out.push(ms);
         }
+    };
+
+    let mut warm = Vec::new();
+    for _ in 0..20 {
+        tick(&modules, &mut shared, &mut warm);
     }
 
     let mut per_module = Vec::with_capacity(frames * module_count);
     let mut per_frame = Vec::with_capacity(frames);
     for _ in 0..frames {
         let t = std::time::Instant::now();
-        for m in &modules {
-            if let Some((_, _, ms)) = m.frame(1.0 / 60.0, &shared) {
-                per_module.push(ms);
-            }
-        }
+        tick(&modules, &mut shared, &mut per_module);
         per_frame.push(t.elapsed().as_secs_f64() * 1000.0);
     }
 
@@ -116,15 +147,8 @@ fn measure(label: &str, module_count: usize, payload: usize, frames: usize) {
     let (min_f, med_f, p95_f, max_f) = stats(per_frame);
     let budget = 1000.0 / 60.0;
     println!(
-        "  {:<34} per-module med {:>6.3}ms p95 {:>6.3}ms | whole frame min {:>6.3} med {:>6.3} p95 {:>6.3} max {:>6.3}ms | {:>5.1}% of a 60fps frame",
-        label,
-        med_m,
-        p95_m,
-        min_f,
-        med_f,
-        p95_f,
-        max_f,
-        (med_f / budget) * 100.0
+        "  {:<40} per-module med {:>6.3}ms p95 {:>6.3}ms | frame min {:>6.3} med {:>7.3} p95 {:>7.3} max {:>7.3}ms | {:>5.1}% of a frame",
+        label, med_m, p95_m, min_f, med_f, p95_f, max_f, (med_f / budget) * 100.0
     );
 }
 
@@ -134,12 +158,17 @@ fn what_the_per_frame_protocol_costs() {
     if !cfg!(windows) {
         return;
     }
-    println!("\n  A 60fps frame is 16.667ms. The module does nothing, so this is protocol only.\n");
-    measure("1 module, empty", 1, 0, 600);
-    measure("2 modules, empty", 2, 0, 600);
-    measure("4 modules, empty  <- the doc's case", 4, 0, 600);
-    measure("8 modules, empty", 8, 0, 600);
-    measure("4 modules, 1KB published each", 4, 1024, 600);
-    measure("4 modules, 64KB published each", 4, 65536, 600);
+    println!("
+  A 60fps frame is 16.667ms. The modules do no work, so this is protocol only.");
+    println!("  Wiring decides whether anyone CONSUMES what is published, which is the costly half.
+");
+    measure("4 modules, empty, unwired", 4, 0, 600, Wiring::None);
+    measure("4 modules, 64KB, unwired", 4, 65536, 600, Wiring::None);
+    println!();
+    measure("4 modules, 64KB, chained", 4, 65536, 600, Wiring::Chain);
+    measure("4 modules, 64KB, fan-in", 4, 65536, 600, Wiring::FanIn);
+    println!();
+    measure("4 modules, 8KB, fan-in", 4, 8192, 600, Wiring::FanIn);
+    measure("8 modules, 8KB, fan-in", 8, 8192, 600, Wiring::FanIn);
     println!();
 }
