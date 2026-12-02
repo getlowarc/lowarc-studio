@@ -46,8 +46,8 @@ fn main() {
     let bodies: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(200);
     let frames: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(400);
 
-    let mut physics = spawn(&root.join("physics"), "physics", bodies, vec![]);
-    let mut render = spawn(&root.join("render"), "render", bodies, vec!["physics".into()]);
+    let mut physics = spawn(&root.join("update"), "update", bodies, vec![]);
+    let mut render = spawn(&root.join("render"), "render", bodies, vec!["update".into()]);
     for m in [&mut physics, &mut render] {
         assert!(m.compile("", ""), "compile");
         assert!(m.start(&json!({})), "start");
@@ -69,7 +69,7 @@ fn main() {
             if let Some(publish) = reply.get("publish").and_then(|p| p.as_object()) {
                 let entry = shared.entry(m.id.clone()).or_insert_with(|| Value::Object(Default::default()));
                 entry.as_object_mut().unwrap().extend(publish.clone());
-                if m.id == "physics" {
+                if m.id == "update" {
                     let keys = raw.entry(m.id.clone()).or_default();
                     for (k, v) in publish {
                         keys.insert(k.clone(), serde_json::value::to_raw_value(v).unwrap());
@@ -96,7 +96,7 @@ fn main() {
         json!({
             "bodies": bodies,
             "frameMs": med(per_frame),
-            "physicsModuleMs": med(per_module.iter().map(|p| p.0).collect()),
+            "updateModuleMs": med(per_module.iter().map(|p| p.0).collect()),
             "renderModuleMs": med(per_module.iter().map(|p| p.1).collect()),
         })
     );
