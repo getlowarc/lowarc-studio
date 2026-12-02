@@ -141,6 +141,40 @@ So the shapes worth weighing, cheapest first:
 - [ ] **Nothing.** Two projects, one author. Winding has its own audience, its own npm package and
       its own release line. This stays a real answer until something makes it a worse one.
 
+## A WebAssembly module kind
+
+There are two loaders today: `process` (a separate program, JSON lines over stdio) and `native` (a
+C ABI dynamic library, which `native_module_host` still runs in its own process, for isolation). A
+third, `wasm`, is worth considering, but for reasons that are not the obvious one.
+
+**Not for the round trip.** `src-tauri/tests/protocol_overhead.rs` measures that, and the protocol
+is not the problem: an empty frame round trip costs about 0.06ms per module and stays flat as
+modules are added, so four modules is 0.252ms, 1.5% of a 60fps frame. What costs is the PAYLOAD:
+the same four modules publishing 64KB each costs 2.650ms, 15.9% of a frame.
+
+So the case for it, in order:
+
+- [ ] **One binary instead of one per platform.** A native module needs a build per OS and
+      architecture, with a matrix and a distribution story for each. One `.wasm` runs everywhere.
+      This is a shipping problem rather than a speed one, and it compounds with the cross-platform
+      item above.
+- [ ] **Sandboxing that can be opted into.** `SECURITY.md` has to say today that installing a
+      module is the same trust decision as running any program, because it is. A wasm module
+      genuinely cannot reach the filesystem unless it is handed the capability. For modules
+      downloaded from a website by people who did not write them, that is the difference between a
+      caveat and a feature.
+- [ ] **The payload cost goes to zero**, and only this case. Shared linear memory means no JSON at
+      the boundary at all, which is exactly the 15.9% measured above.
+
+**What it costs, measured rather than guessed.** An empty release binary built the same way as
+Studio's is 0.12MB; the same binary with wasmtime embedded and actually instantiating a module is
+13.47MB. So wasmtime is about **+13.4MB**, against a current release binary of 11.38MB: it would
+roughly double what ships. Most of that is Cranelift, the JIT. `wasmi` is a pure interpreter at a
+fraction of the size, but an interpreter is the wrong trade for code running every frame.
+
+Nothing here is decided, and the measurement says there is no urgency: at 1.5% of a frame the
+current protocol is not what is holding anything back.
+
 ## Smaller things worth not forgetting
 
 - [ ] **Installing a module should not require a file picker.** Resolution already reports exactly
