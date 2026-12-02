@@ -292,9 +292,17 @@ fn spawn_stdout_reader(
     pause_flag: Arc<AtomicBool>,
 ) {
     std::thread::spawn(move || {
-        let reader = BufReader::new(stdout);
-        for line in reader.lines() {
-            let Ok(line) = line else { break };
+        // One reused buffer, sized for a real payload. `lines()` allocates a fresh String per
+        // reply, and the default 8KB capacity means a 64KB reply takes eight refills and several
+        // reallocations, sixty times a second, for every module in the run.
+        let mut reader = BufReader::with_capacity(64 * 1024, stdout);
+        let mut line = String::new();
+        loop {
+            line.clear();
+            match reader.read_line(&mut line) {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {}
+            }
             if line.trim().is_empty() {
                 continue;
             }
@@ -429,6 +437,7 @@ pub fn spawn_and_run(descriptors: Vec<(&ModuleInfo, ProcessDescriptor)>, ctx: &R
     let mut shared: serde_json::Map<String, Value> = serde_json::Map::new();
     // The same state, serialised, so a consumer's request is assembled from bytes. See SharedWire.
     let mut wire: SharedWire = SharedWire::new();
+    let mut raw: RawState = RawState::new();
     // Only keys somebody actually requires are ever serialised. A module that publishes state no
     // other module asked for should cost what it always did: serialising it would be work done
     // purely so it could be thrown away.
@@ -461,11 +470,14 @@ pub fn spawn_and_run(descriptors: Vec<(&ModuleInfo, ProcessDescriptor)>, ctx: &R
                 // Only the keys this module just changed need re-serialising: its own, and every
                 // contract it provides. Every other module's state is still exactly the bytes
                 // that were cached the last time it published.
-                if wanted.contains(m.id.as_str()) {
-                    reserialise(&mut wire, &shared, &m.id);
+                // The per-key cache is kept for anything a provider feeds, even if only the
+                // contract is required, since a contract is assembled out of it.
+                let feeds_a_contract = m.provides.iter().any(|p| wanted.contains(p.contract.as_str()));
+                if wanted.contains(m.id.as_str()) || feeds_a_contract {
+                    reserialise(&mut wire, &mut raw, &m.id, publish);
                 }
                 for p in m.provides.iter().filter(|p| wanted.contains(p.contract.as_str())) {
-                    reserialise(&mut wire, &shared, &p.contract);
+                    reserialise_contract(&mut wire, &raw, &shared, &p.contract);
                 }
             }
             if triggered.is_none() {
@@ -537,19 +549,75 @@ fn merge_publish(shared: &mut serde_json::Map<String, Value>, id: &str, publish:
     }
 }
 
-/// Caches one key of `shared` in its serialised form. See SharedWire.
-fn reserialise(wire: &mut SharedWire, shared: &serde_json::Map<String, Value>, key: &str) {
-    let Some(value) = shared.get(key) else {
-        wire.remove(key);
-        return;
-    };
-    match serde_json::value::to_raw_value(value) {
-        Ok(raw) => {
-            wire.insert(key.to_string(), raw);
+/// Every published key, serialised on its own. See `reserialise`.
+pub type RawState = std::collections::HashMap<String, std::collections::BTreeMap<String, Box<serde_json::value::RawValue>>>;
+
+/// Re-serialises only the keys a module just published, then assembles its entry from the cached
+/// bytes of all of them.
+///
+/// This is what makes publishing only what changed worth doing. Serialising the whole entry meant
+/// a module holding a large static key paid for it again on every frame that changed a small
+/// sibling key: the big key had not moved, but the walk that produced its JSON ran anyway.
+/// Assembling from cached pieces copies those bytes instead of walking them.
+fn reserialise(
+    wire: &mut SharedWire,
+    raw: &mut RawState,
+    key: &str,
+    changed: &serde_json::Map<String, Value>,
+) {
+    let entry = raw.entry(key.to_string()).or_default();
+    for (k, value) in changed {
+        if value.is_null() {
+            entry.remove(k);
+        } else if let Ok(bytes) = serde_json::value::to_raw_value(value) {
+            entry.insert(k.clone(), bytes);
+        }
+    }
+    match serde_json::value::to_raw_value(entry) {
+        Ok(assembled) => {
+            wire.insert(key.to_string(), assembled);
         }
         Err(_) => {
             wire.remove(key);
         }
+    }
+}
+
+/// Assembles a contract's gathered array from its providers' already-serialised keys, in run
+/// order, each tagged with where it came from. Nothing here walks a payload.
+fn reserialise_contract(
+    wire: &mut SharedWire,
+    raw: &RawState,
+    shared: &serde_json::Map<String, Value>,
+    contract: &str,
+) {
+    let Some(entries) = shared.get(contract).and_then(|v| v.as_array()) else { return };
+    // `from` and `version` are the only fields the engine adds, and they are small; everything
+    // else is a borrowed slice of bytes a module already produced.
+    let tags: Vec<(Box<serde_json::value::RawValue>, Box<serde_json::value::RawValue>, &str)> = entries
+        .iter()
+        .filter_map(|e| {
+            let from = e.get("from")?.as_str()?;
+            let version = e.get("version").and_then(|v| v.as_str()).unwrap_or("");
+            Some((serde_json::value::to_raw_value(from).ok()?, serde_json::value::to_raw_value(version).ok()?, from))
+        })
+        .collect();
+
+    let gathered: Vec<std::collections::BTreeMap<&str, &serde_json::value::RawValue>> = tags
+        .iter()
+        .map(|(from_raw, version_raw, from)| {
+            let mut entry: std::collections::BTreeMap<&str, &serde_json::value::RawValue> = raw
+                .get(*from)
+                .map(|keys| keys.iter().map(|(k, v)| (k.as_str(), v.as_ref())).collect())
+                .unwrap_or_default();
+            entry.insert("from", from_raw.as_ref());
+            entry.insert("version", version_raw.as_ref());
+            entry
+        })
+        .collect();
+
+    if let Ok(assembled) = serde_json::value::to_raw_value(&gathered) {
+        wire.insert(contract.to_string(), assembled);
     }
 }
 

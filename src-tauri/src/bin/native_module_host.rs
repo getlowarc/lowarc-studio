@@ -91,6 +91,18 @@ fn fatal(message: &str) -> ! {
     std::process::exit(1);
 }
 
+/// Only the fields this host actually uses. `shared` and `settings` stay as the raw bytes they
+/// arrived as, so a payload meant for the module is never parsed here on its way through.
+#[derive(serde::Deserialize)]
+struct HostMessage<'a> {
+    phase: Option<&'a str>,
+    delta: Option<f64>,
+    #[serde(borrow)]
+    shared: Option<&'a serde_json::value::RawValue>,
+    #[serde(borrow)]
+    settings: Option<&'a serde_json::value::RawValue>,
+}
+
 fn main() {
     let folder = match std::env::args().nth(1) {
         Some(f) => PathBuf::from(f),
@@ -117,18 +129,26 @@ fn main() {
     let started = AtomicBool::new(false);
 
     let stdin = io::stdin();
-    for line in stdin.lock().lines() {
-        let Ok(line) = line else { break };
+    let mut reader = stdin.lock();
+    // One buffer, reused. `lines()` allocates a fresh String per message, which at 60fps with a
+    // large shared payload is an allocation the size of the payload, sixty times a second.
+    let mut line = String::new();
+    loop {
+        line.clear();
+        match reader.read_line(&mut line) {
+            Ok(0) | Err(_) => break,
+            Ok(_) => {}
+        }
         if line.trim().is_empty() {
             continue;
         }
-        let Ok(msg) = serde_json::from_str::<Value>(&line) else { continue };
-        let phase = msg.get("phase").and_then(|p| p.as_str()).unwrap_or("");
+        let Ok(msg) = serde_json::from_str::<HostMessage>(&line) else { continue };
+        let phase = msg.phase.unwrap_or("");
 
         match phase {
             "compile" => reply(true, json!({"items": []}).as_object().cloned().unwrap()),
             "start" => {
-                let settings = msg.get("settings").cloned().unwrap_or(Value::Null).to_string();
+                let settings = msg.settings.map(|s| s.get()).unwrap_or("null");
                 let settings_c = CString::new(settings).unwrap_or_else(|_| CString::new("").unwrap());
                 start(settings_c.as_ptr(), request_stop);
                 started.store(true, Ordering::SeqCst);
@@ -138,8 +158,12 @@ fn main() {
                 let mut extra = Map::new();
                 if started.load(Ordering::SeqCst) {
                     if let Some(f) = frame_fn {
-                        let delta = msg.get("delta").and_then(|d| d.as_f64()).unwrap_or(0.0);
-                        let shared = msg.get("shared").cloned().unwrap_or_else(|| Value::Object(Map::new())).to_string();
+                        let delta = msg.delta.unwrap_or(0.0);
+                        // The bytes the host already sent, handed straight across. This used to
+                        // parse the payload into a Value, deep-clone it, and serialise it back,
+                        // so the same JSON made three passes through this process before the
+                        // module parsed it a fourth time.
+                        let shared = msg.shared.map(|s| s.get()).unwrap_or("{}");
                         let shared_c = CString::new(shared).unwrap_or_else(|_| CString::new("{}").unwrap());
                         publish_buffer().lock().clear();
                         f(delta, shared_c.as_ptr(), publish);

@@ -19,13 +19,16 @@ use std::sync::Arc;
 
 /// A module that replies and does nothing else. `payload` bytes of junk are published each frame,
 /// to show what carrying state between modules costs on top of an empty round trip.
-fn write_noop_module(dir: &std::path::Path, payload: usize) {
+fn write_noop_module(dir: &std::path::Path, payload: usize, partial: bool) {
     std::fs::create_dir_all(dir).unwrap();
     std::fs::write(
         dir.join("module.js"),
         format!(
             r#"
 const PAYLOAD = "x".repeat({payload});
+const PARTIAL = {partial};
+let sent = false;
+let n = 0;
 let buf = "";
 process.stdin.on("data", (chunk) => {{
   buf += chunk;
@@ -36,7 +39,16 @@ process.stdin.on("data", (chunk) => {{
     if (!line.trim()) continue;
     const msg = JSON.parse(line);
     let reply = {{ ok: true }};
-    if (msg.phase === "frame" && PAYLOAD.length) reply.publish = {{ blob: PAYLOAD }};
+    if (msg.phase === "frame" && PAYLOAD.length) {{
+      // Partial: the big key is published once and then left alone, because the entry persists.
+      // Only the key that actually changes is sent after that.
+      if (PARTIAL) {{
+        reply.publish = sent ? {{ tick: n++ }} : {{ blob: PAYLOAD, tick: n++ }};
+        sent = true;
+      }} else {{
+        reply.publish = {{ blob: PAYLOAD, tick: n++ }};
+      }}
+    }}
     process.stdout.write(JSON.stringify(reply) + "\n");
     if (msg.phase === "stop") process.exit(0);
   }}
@@ -87,7 +99,7 @@ enum Wiring {
     FanIn,
 }
 
-fn measure(label: &str, module_count: usize, payload: usize, frames: usize, wiring: Wiring) {
+fn measure(label: &str, module_count: usize, payload: usize, frames: usize, wiring: Wiring, partial: bool) {
     let safe: String = label.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
     let root = std::env::temp_dir().join(format!("lowarc_overhead_{}_{}", std::process::id(), safe));
     let _ = std::fs::remove_dir_all(&root);
@@ -100,7 +112,7 @@ fn measure(label: &str, module_count: usize, payload: usize, frames: usize, wiri
             Wiring::FanIn => (0..i).map(|j| format!("m{j}")).collect(),
         };
         let dir = root.join(format!("m{i}"));
-        write_noop_module(&dir, payload);
+        write_noop_module(&dir, payload, partial);
         let mut m = spawn(&dir, &format!("m{i}"), requires);
         assert!(m.compile("", ""), "compile should succeed");
         assert!(m.start(&json!({})), "start should succeed");
@@ -111,6 +123,7 @@ fn measure(label: &str, module_count: usize, payload: usize, frames: usize, wiri
     // own id, so the next module's frame request carries it.
     let mut shared = serde_json::Map::<String, Value>::new();
     let mut wire = lowarc_studio_lib::runtime::process_module::SharedWire::new();
+    let mut raw = lowarc_studio_lib::runtime::process_module::RawState::new();
     let wanted: std::collections::HashSet<String> = (0..module_count)
         .flat_map(|i| match wiring {
             Wiring::None => vec![],
@@ -121,14 +134,25 @@ fn measure(label: &str, module_count: usize, payload: usize, frames: usize, wiri
     let tick = |modules: &Vec<ProcessModule>,
                 shared: &mut serde_json::Map<String, Value>,
                 wire: &mut lowarc_studio_lib::runtime::process_module::SharedWire,
+                raw: &mut lowarc_studio_lib::runtime::process_module::RawState,
                 out: &mut Vec<f64>| {
         for m in modules {
             let Some((_, reply, ms)) = m.frame(1.0 / 60.0, wire, false) else { continue };
             if let Some(publish) = reply.get("publish").and_then(|p| p.as_object()) {
                 let entry = shared.entry(m.id.clone()).or_insert_with(|| Value::Object(Default::default()));
                 entry.as_object_mut().unwrap().extend(publish.clone());
+                // Mirrors the engine: only the keys that changed are serialised, then the entry
+                // is assembled from the cached bytes of all of them.
                 if wanted.contains(m.id.as_str()) {
-                    wire.insert(m.id.clone(), serde_json::value::to_raw_value(&shared[&m.id]).unwrap());
+                    let keys = raw.entry(m.id.clone()).or_default();
+                    for (k, v) in publish {
+                        if v.is_null() {
+                            keys.remove(k);
+                        } else {
+                            keys.insert(k.clone(), serde_json::value::to_raw_value(v).unwrap());
+                        }
+                    }
+                    wire.insert(m.id.clone(), serde_json::value::to_raw_value(keys).unwrap());
                 }
             }
             out.push(ms);
@@ -137,14 +161,14 @@ fn measure(label: &str, module_count: usize, payload: usize, frames: usize, wiri
 
     let mut warm = Vec::new();
     for _ in 0..20 {
-        tick(&modules, &mut shared, &mut wire, &mut warm);
+        tick(&modules, &mut shared, &mut wire, &mut raw, &mut warm);
     }
 
     let mut per_module = Vec::with_capacity(frames * module_count);
     let mut per_frame = Vec::with_capacity(frames);
     for _ in 0..frames {
         let t = std::time::Instant::now();
-        tick(&modules, &mut shared, &mut wire, &mut per_module);
+        tick(&modules, &mut shared, &mut wire, &mut raw, &mut per_module);
         per_frame.push(t.elapsed().as_secs_f64() * 1000.0);
     }
 
@@ -172,13 +196,17 @@ fn what_the_per_frame_protocol_costs() {
   A 60fps frame is 16.667ms. The modules do no work, so this is protocol only.");
     println!("  Wiring decides whether anyone CONSUMES what is published, which is the costly half.
 ");
-    measure("4 modules, empty, unwired", 4, 0, 600, Wiring::None);
-    measure("4 modules, 64KB, unwired", 4, 65536, 600, Wiring::None);
+    measure("4 modules, empty, unwired", 4, 0, 600, Wiring::None, false);
+    measure("4 modules, 64KB, unwired", 4, 65536, 600, Wiring::None, false);
     println!();
-    measure("4 modules, 64KB, chained", 4, 65536, 600, Wiring::Chain);
-    measure("4 modules, 64KB, fan-in", 4, 65536, 600, Wiring::FanIn);
+    measure("4 modules, 64KB, chained", 4, 65536, 600, Wiring::Chain, false);
+    measure("4 modules, 64KB, fan-in", 4, 65536, 600, Wiring::FanIn, false);
     println!();
-    measure("4 modules, 8KB, fan-in", 4, 8192, 600, Wiring::FanIn);
-    measure("8 modules, 8KB, fan-in", 8, 8192, 600, Wiring::FanIn);
+    measure("4 modules, 8KB, fan-in", 4, 8192, 600, Wiring::FanIn, false);
+    measure("8 modules, 8KB, fan-in", 8, 8192, 600, Wiring::FanIn, false);
+    println!();
+    println!("  The same payload, published whole every frame vs only when it changes:");
+    measure("4 modules, 64KB, fan-in, republished", 4, 65536, 600, Wiring::FanIn, false);
+    measure("4 modules, 64KB, fan-in, partial", 4, 65536, 600, Wiring::FanIn, true);
     println!();
 }
