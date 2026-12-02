@@ -317,9 +317,11 @@
       }
 
       document.getElementById("console-close").addEventListener("click", () => setPanelOpen("console", false));
-      document.getElementById("console-clear-run").addEventListener("click", () => {
-        document.getElementById("console-run-panel").querySelectorAll(".line").forEach((el) => el.remove());
-      });
+      // clearConsoleRun (plugin-hosting.js) rather than removing .line here: there can be a batch
+      // of lines still queued for the next frame, and those have to go too. Wrapped rather than
+      // passed by name because plugin-hosting.js loads after this file (see editor.html), so the
+      // identifier does not exist yet at this line; inside the handler it resolves at click time.
+      document.getElementById("console-clear-run").addEventListener("click", () => clearConsoleRun());
       document.getElementById("right-panel-close").addEventListener("click", () => setPanelOpen("right", false));
       document.getElementById("toggle-console").addEventListener("click", () => togglePanel("console"));
       document.getElementById("toggle-right").addEventListener("click", () => togglePanel("right"));

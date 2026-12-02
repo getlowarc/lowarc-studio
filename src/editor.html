@@ -987,6 +987,19 @@
         margin-top: 2px;
       }
 
+      /* Shown only once the line cap has actually discarded something, so output that vanished
+         says so rather than just not being there. See flushConsoleLines(). */
+      #console-run-panel .console-dropped {
+        position: sticky;
+        top: 0;
+        margin-bottom: 6px;
+        padding: 2px 0;
+        background: var(--bg);
+        color: var(--fg-dim);
+        font-style: italic;
+        opacity: 0.75;
+      }
+
       /* ---------- Status bar ---------- */
       .status-bar {
         grid-area: status;

@@ -14,6 +14,10 @@ let paused = false;
 // to showing: set whenever a real frame trace arrives, cleared whenever the run ends.
 let lastFrameIndex = null;
 
+// Each entry carries every module's full request and reply for one frame, so these are large.
+// Deep enough to step back through a problem, shallow enough that the panel cannot grow forever.
+const MAX_TRACE_ENTRIES = 500;
+
 const traceLog = document.getElementById("trace-log");
 const traceEmpty = document.getElementById("trace-empty");
 const statusIndicator = document.getElementById("status-indicator");
@@ -177,6 +181,16 @@ function appendFrame(trace) {
   });
 
   traceLog.appendChild(details);
+
+  // Unlike the Run console, this is not batched: lowarc:devRunFrame only arrives while paused,
+  // stepping or at a breakpoint (see the on_frame gate in process_module.rs), so entries come at
+  // the rate someone presses Step, and coalescing one entry per frame would buy nothing. What it
+  // does need is a bound, because nothing dropped these: every entry holds the full request and
+  // reply JSON of every module in that frame, so a long stepping session grows without limit.
+  const entries = traceLog.querySelectorAll(".trace-entry");
+  if (entries.length > MAX_TRACE_ENTRIES) {
+    for (let i = 0; i < entries.length - MAX_TRACE_ENTRIES; i++) entries[i].remove();
+  }
   traceLog.scrollTop = traceLog.scrollHeight;
 }
 

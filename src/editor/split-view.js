@@ -397,16 +397,26 @@
           const claimedPaths = windowToFilePaths.get(event.source);
           if (!claimedPaths || typeof data.path !== "string" || !claimedPaths.has(data.path)) return;
           const path = data.path;
+          // Both of these arrive on every keystroke rather than on every change of state:
+          // Monaco's onDidChangeContent fires per edit and recomputes the flag each time (see
+          // updateDirty in monaco.js), so a file that is already dirty keeps reporting itself
+          // dirty for every character typed. Re-rendering the tab bar and telling every mounted
+          // plugin iframe about a status that did not change is work with no result -- measured at
+          // 0.2ms a keystroke with one file open and five panels mounted, so never something you
+          // would feel, but it grows with the number of tabs and mounted plugins. The guard sits
+          // here rather than in Monaco so it covers any plugin that reports the same way.
+          // openFile() sets dirty/hasErrors to an explicit false, so the first real transition is
+          // never missed.
           if (data.action === "markDirty") {
             const file = openFiles.get(path);
-            if (file) {
+            if (file && file.dirty !== Boolean(data.dirty)) {
               file.dirty = Boolean(data.dirty);
               renderTabBar(file.groupId);
               broadcastFileStatus();
             }
           } else if (data.action === "markErrors") {
             const file = openFiles.get(path);
-            if (file) {
+            if (file && file.hasErrors !== Boolean(data.hasErrors)) {
               file.hasErrors = Boolean(data.hasErrors);
               broadcastFileStatus();
             }

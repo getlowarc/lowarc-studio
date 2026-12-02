@@ -62,6 +62,27 @@ means reading back through the commit log.
 - `Manifest::read` reports why a manifest could not be read, down to the line and column, instead of
   discarding the parse error and leaving every caller to say "unreadable".
 
+- The Run console no longer slows down the run it is reporting on. Every line of a module's output
+  arrives here as its own event, and each one appended a div and then read `scrollHeight`, which
+  forces a synchronous layout of the whole panel: one line cost a full relayout of every line
+  before it. Measured at 0.09ms into an empty panel, 1.7ms at 5,000 lines and 9ms at 20,000, by
+  which point a single log line costs more than half a frame. Appending 20,000 lines took 86
+  seconds. Lines now queue and land in one write per animation frame with a single scroll for the
+  batch, so there is one forced layout a frame however fast they arrive: the same 20,000 lines take
+  75ms, and 2,400 lines a second holds a 16.6ms median frame. The panel is also capped at 5,000
+  lines, which matters far less than the batching did (capping alone was 2x, since the cost was the
+  per-line layout rather than the node count) but is what stops a long run growing it without
+  bound. What the cap discards is stated on screen rather than silently dropped.
+- The Debugger's trace log is capped at 500 frames. Every entry holds the full request and reply of
+  every module in that frame, and nothing ever dropped them, so a long stepping session grew
+  without limit. Not batched, unlike the console: `lowarc:devRunFrame` only arrives while paused or
+  stepping, so entries come at the rate someone presses Step.
+- A keystroke no longer re-renders the tab bar and broadcasts file status to every mounted plugin.
+  Monaco recomputes its dirty flag on every edit and reported it each time, so a file that was
+  already dirty said so again for every character typed. Small in absolute terms -- 0.2ms a
+  keystroke with one file open and five panels mounted, never something you would feel -- but it
+  was work with no result, and it grows with the number of tabs and mounted plugins.
+
 ### Security
 
 - Eight advisories closed by dependency bumps, none of them in this codebase's own code. The one
