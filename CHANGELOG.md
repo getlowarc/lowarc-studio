@@ -34,6 +34,11 @@ means reading back through the commit log.
 
 ### Changed
 
+- The 3D Viewer plugin draws with [Winding](https://github.com/getlowarc/winding) instead of
+  three.js, which is no longer bundled (see `NOTICE` and the plugin's own CHANGELOG for what the
+  swap cost and bought). It now needs WebGPU, since WebGPU has no software rasterizer to fall back
+  to the way WebGL does, and says so plainly where there is none rather than showing an empty
+  canvas. `.gltf` is accepted alongside `.glb`; `.obj` is gone, as Winding reads glTF only.
 - The version number lives only in `src-tauri/Cargo.toml`. `tauri.conf.json` inherits it, and the
   frontend asks for it rather than carrying its own copy.
 - `loadOrder` is now `priority`: optional, and dropped from every manifest that was only restating

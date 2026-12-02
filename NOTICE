@@ -8,7 +8,7 @@ This product bundles third-party software under their own licenses:
 
   Monaco Editor        Microsoft Corporation, MIT
                        plugins/monaco/LICENSE.md
-  three.js             three.js authors, MIT
+  Winding              Nolan Baxter, MIT
                        plugins/3d-viewer/LICENSE.md
   xterm.js             The xterm.js authors, MIT
                        plugins/terminal/LICENSE.md

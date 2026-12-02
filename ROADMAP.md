@@ -106,10 +106,11 @@ are done. One piece is not.
 ## Winding, if anything
 
 [winding](https://github.com/getlowarc/winding) is a dependency-free WebGPU renderer for the
-browser, in 3D and 2D, at 1.5.0. It shares an author with LowArc and nothing else, so far.
+browser, in 3D and 2D, at 1.11.0. It shares an author with LowArc and, as of the viewer plugin
+below, one vendored copy.
 
-**Nothing has been decided, including whether the answer is "nothing".** Three facts about winding
-constrain the options more than effort does:
+**Beyond that viewer, nothing has been decided, including whether the answer is "nothing".** Three
+facts about winding constrain the options more than effort does:
 
 - It wants a **browser**: `Winding.create(canvas)` needs a DOM canvas and `navigator.gpu`. LowArc
   modules are native processes, and `vector-canvas` opens a real OS window through femtovg.
@@ -120,13 +121,17 @@ constrain the options more than effort does:
 
 So the shapes worth weighing, cheapest first:
 
-- [ ] **A viewer plugin.** A 3D viewport inside Studio. Needs no adaptation at all: plugins already
-      run in a browser context with a canvas, and this machine's WebView2 is well past the Chromium
-      release that shipped WebGPU. A viewer never joins the run loop, so none of the three problems
-      above apply. Worth doing on its own merits whatever happens to the rest: the current
-      `3d-viewer` vendors 2.3MB of three.js, reads only `.glb` and `.obj`, and cannot resolve a
-      loose `.gltf` that points at separate `.bin` and texture files. It is also the cheapest way to
-      learn how winding feels inside Studio before committing to anything larger.
+- [x] **A viewer plugin.** Done in `3d-viewer` 0.2.0: winding replaced three.js there. It needed no
+      adaptation, as expected — plugins already run in a browser context with a canvas, a viewer
+      never joins the run loop, and a probe confirmed a sandboxed opaque-origin plugin frame gets a
+      real WebGPU adapter and device. What it cost: `.obj`, which winding does not read, and the
+      requirement of a GPU, since WebGPU has no software fallback to drop to. What it bought:
+      environment lighting, on-demand drawing, and a renderer this project owns. A loose `.gltf`
+      with separate `.bin` and texture files is still unresolvable, and not for a renderer reason —
+      a viewer is handed one file's bytes and the sandbox is `connect-src 'none'`, so there is
+      nothing to resolve against. Fixing that needs a host-side file read a plugin can reach, which
+      `window.lowarc` does not currently expose. Its real value was the cheap lesson: winding
+      inside Studio works, and the next shape down this list can be judged on its own merits.
 - [ ] **An output module.** Needs a native WebGPU host for JavaScript, or winding rewritten against
       wgpu. That is a second engine rather than a port, and it buys something `vector-canvas`
       already partly does.

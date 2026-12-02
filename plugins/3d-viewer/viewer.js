@@ -1,25 +1,23 @@
-// Multi-document, same "one instance, several open files" shape Monaco/Terminal/Media Viewer use
-// — see media-viewer.js's own header comment. The difference here: those plugins give each open
-// file its own DOM element and let the browser own it. A WebGL context isn't that cheap — browsers
-// cap concurrent contexts (~16) and start evicting the oldest past that, which would silently break
-// a project with several 3D tabs open. So there's exactly one <canvas>/WebGLRenderer for the whole
-// plugin; each open file just gets its own {scene, camera, controls} record, and activateFile
-// switches which one the shared renderer points at.
+// Multi-document, same "one instance, several open files" shape Monaco/Terminal/Media Viewer use.
+// See media-viewer.js's own header comment. The difference here: those plugins give each open file
+// its own DOM element and let the browser own it. A GPU device is not that cheap, so there is
+// exactly one <canvas> and one Winding engine for the whole plugin; each open file gets its own
+// scene, and activateFile switches which scene the engine draws.
 //
-// Nothing here is editable — same reasoning as media-viewer.js: no dirty tracking, no saveFile,
-// no lowarc:getContent. This is a viewer, not the scene editor (deliberately out of scope — a
-// generic in-place 3D editor would need to understand and write back into whatever data model each
-// stack's modules actually use, and there is no one such model to hardcode against).
+// There is also exactly one camera and one OrbitController, because the controller listens on the
+// canvas: one per document would mean every open file's camera answering the same drag. Where each
+// document was looking from is kept as four values instead, and put back when it comes forward.
+//
+// Nothing here is editable, same reasoning as media-viewer.js: no dirty tracking, no saveFile, no
+// lowarc:getContent. This is a viewer, not a scene editor (deliberately out of scope: a generic
+// in-place 3D editor would need to understand and write back into whatever data model each stack's
+// modules actually use, and there is no one such model to hardcode against).
 
-// A bare "three" specifier would need an import map to resolve, and the plugin CSP's
-// script-src 'self' (no 'unsafe-inline', no nonce) blocks inline <script> tags outright —
-// including <script type="importmap">, which is inline by definition. Relative path instead,
-// same reason the vendored loaders/controls under vendor/three/examples/jsm were patched to
-// import three.module.js by relative path rather than by bare specifier.
-import * as THREE from "./vendor/three/build/three.module.js";
-import { GLTFLoader } from "./vendor/three/examples/jsm/loaders/GLTFLoader.js";
-import { OBJLoader } from "./vendor/three/examples/jsm/loaders/OBJLoader.js";
-import { OrbitControls } from "./vendor/three/examples/jsm/controls/OrbitControls.js";
+// A bare "winding-engine" specifier would need an import map to resolve, and the plugin CSP's
+// script-src 'self' (no 'unsafe-inline', no nonce) blocks inline <script> tags outright, including
+// <script type="importmap">, which is inline by definition. Relative path instead. Winding's own
+// modules import each other relatively, so the vendored copy needs no patching to work here.
+import { Winding, Camera, OrbitController } from "./vendor/winding/winding.js";
 
 function extOf(path) {
   const name = path.split(/[\\/]/).pop() || path;
@@ -34,275 +32,253 @@ function base64ToBytes(b64) {
   return bytes;
 }
 
-const container = document.getElementById("container");
 const canvas = document.getElementById("canvas");
 const unavailableEl = document.getElementById("unavailable");
+const unavailableText = document.getElementById("unavailable-text");
 const loadErrorEl = document.getElementById("load-error");
 const loadErrorText = document.getElementById("load-error-text");
 const toolbar = document.getElementById("toolbar");
-const softwareBadge = document.getElementById("software-badge");
 
-// path -> { scene, camera, controls, root, hasGrid, gridHelper }
+// path -> { scene, root, model, loadError, min, max, view }
 const docs = new Map();
 let activePath = null;
-let dirty = true; // on-demand: only re-render when something actually changed
-let renderer = null;
-let usingSoftware = false;
+let engine = null;
+let camera = null;
+let orbit = null;
+let running = null; // the path whose scene engine.run is currently drawing
 
-const gltfLoader = new GLTFLoader();
-const objLoader = new OBJLoader();
-
-// ---------- Renderer setup: GPU if available, a real "unavailable" state if not ----------
-// There is no from-scratch CPU rasterizer fallback here on purpose. Three.js dropped its old
-// CanvasRenderer/SoftwareRenderer years ago (unmaintained, no shader support, poor fidelity), and
-// the OS already provides the actual "no GPU" fallback beneath us: when there's no real driver,
-// Chrome/Firefox transparently hand WebGL to a software implementation (SwiftShader, llvmpipe)
-// before any code here runs. So getContext() succeeding already means "GPU if present, software
-// if not" — our job is just to (a) hint toward a real GPU when the hint helps, (b) notice, best
-// effort, when we landed on software so the UI can say so instead of just feeling slow for no
-// visible reason, and (c) not crash on the one case that isn't silently handled: WebGL blocked or
-// disabled entirely, where getContext returns null.
-function setupRenderer() {
-  let ctx = null;
+// ---------- The engine, or an honest "no GPU here" ----------
+// Winding draws through WebGPU. Unlike WebGL, which the browser quietly backs with a software
+// rasterizer when there is no driver, a missing WebGPU adapter is simply a missing adapter: there
+// is nothing underneath to fall back to. So the one thing this must not do is leave a blank canvas
+// with no explanation. If winding grows a second backend later, this is the branch that changes.
+async function setupEngine() {
+  // supported() answers the whole question (WebGPU present, secure context, and a GPU the browser
+  // will actually hand out) where navigator.gpu answers only the first third of it.
+  if (!(await Winding.supported())) {
+    showUnavailable("This viewer draws with WebGPU, which this browser or system does not provide.");
+    return false;
+  }
   try {
-    ctx =
-      canvas.getContext("webgl2", { antialias: true, powerPreference: "high-performance" }) ||
-      canvas.getContext("webgl", { antialias: true, powerPreference: "high-performance" });
+    engine = await Winding.create(canvas);
+    camera = new Camera({ near: 0.01 });
+    orbit = new OrbitController(camera, canvas);
+    return true;
   } catch (e) {
-    ctx = null;
+    showUnavailable(messageOf(e) || "The GPU could not be initialised.");
+    return false;
   }
+}
 
-  if (!ctx) {
-    unavailableEl.classList.add("is-visible");
-    toolbar.style.display = "none";
-    return null;
+function messageOf(e) {
+  return e && e.message ? e.message : e ? String(e) : "";
+}
+
+function showUnavailable(text) {
+  if (unavailableText) unavailableText.textContent = text;
+  if (unavailableEl) unavailableEl.classList.add("is-visible");
+  if (canvas) canvas.style.display = "none";
+  if (toolbar) toolbar.style.display = "none";
+}
+
+// ---------- Per-document scene ----------
+
+/// Reads the file's own bytes rather than a URL, because the host hands viewers their contents
+/// (plugin.json's "binary": true) and the plugin CSP is connect-src 'none', so nothing here can
+/// fetch anything at all. A .gltf naming separate .bin or texture files therefore cannot be
+/// completed: winding is handed bytes with no baseURL, which it treats as "cannot fetch anything".
+/// That case is named in the error rather than left as a bare loader message.
+async function loadIntoDoc(doc, ext, bytes) {
+  if (ext !== ".glb" && ext !== ".gltf") {
+    throw new Error((ext || "This file") + " is not a format this viewer reads.");
   }
-
-  const r = new THREE.WebGLRenderer({ canvas, context: ctx, antialias: true });
-
-  // Best-effort only — some browsers withhold WEBGL_debug_renderer_info for fingerprinting
-  // reasons, in which case this just can't tell, not "definitely software".
-  const dbg = ctx.getExtension("WEBGL_debug_renderer_info");
-  if (dbg) {
-    const unmasked = String(ctx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "");
-    usingSoftware = /swiftshader|llvmpipe|software|microsoft basic render/i.test(unmasked);
+  let model;
+  try {
+    model = await engine.load(bytes);
+  } catch (e) {
+    if (ext === ".gltf") {
+      throw new Error(
+        messageOf(e) +
+          " — a .gltf that keeps its buffers or textures in separate files cannot be opened" +
+          " here, because a viewer is handed the one file's bytes and nothing else. Use a .glb."
+      );
+    }
+    throw e;
   }
-  softwareBadge.classList.toggle("is-visible", usingSoftware);
-  // A software rasterizer pays for every pixel — halving the effective resolution on a
-  // detected-software path keeps it responsive instead of just quietly feeling slow.
-  r.setPixelRatio(Math.min(window.devicePixelRatio || 1, usingSoftware ? 1 : 2));
-  r.outputColorSpace = THREE.SRGBColorSpace;
-  return r;
+  doc.model = model;
+  doc.root = doc.scene.add(model);
+  const min = [0, 0, 0];
+  const max = [0, 0, 0];
+  if (doc.scene.bounds(min, max)) {
+    doc.min = min;
+    doc.max = max;
+  }
 }
 
-function addDefaultLighting(scene) {
-  scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-  const key = new THREE.DirectionalLight(0xffffff, 1.2);
-  key.position.set(3, 5, 4);
-  scene.add(key);
-  const fill = new THREE.DirectionalLight(0xffffff, 0.4);
-  fill.position.set(-4, -2, -3);
-  scene.add(fill);
+function frameDoc(doc) {
+  if (doc.min && doc.max) orbit.frameBounds(doc.min, doc.max, { margin: 1.15 });
 }
 
-function boundsOf(object) {
-  const box = new THREE.Box3().setFromObject(object);
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-  return { box, size, center };
+const VIEW_FIELDS = ["distance", "yaw", "pitch"];
+
+/// The controller owns the camera, so where a document was looking from is these four values and
+/// nothing else. Saved on the way out, put back on the way in; a document coming forward for the
+/// first time gets framed instead. `target` is copied rather than shared, because writing one of
+/// `orbit.target` and `orbit.desired.target` must not move the other.
+function saveView(doc) {
+  if (!doc || !orbit) return;
+  doc.view = { distance: orbit.distance, yaw: orbit.yaw, pitch: orbit.pitch, target: orbit.target.slice() };
 }
 
-function frameCameraToBounds(camera, controls, object) {
-  const { size, center } = boundsOf(object);
-  const radius = Math.max(size.length() * 0.5, 0.01);
-  // The unpadded distance puts the bounding sphere exactly tangent to the frustum edges — correct
-  // by construction, but for a non-spherical, elongated shape that reads as uncomfortably tight
-  // (verified against a real model: it fills the frame edge to edge with no breathing room). 1.4x
-  // is a standard "frame to fit" padding factor, not a magic number chosen to patch this one model.
-  const distance = (radius / Math.sin((camera.fov * Math.PI) / 360)) * 1.4;
-
-  camera.near = Math.max(distance / 100, 0.01);
-  camera.far = distance * 100;
-  camera.position.copy(center).add(new THREE.Vector3(1, 0.6, 1).normalize().multiplyScalar(distance));
-  camera.updateProjectionMatrix();
-
-  controls.target.copy(center);
-  controls.update();
-}
-
-function aspect() {
-  return Math.max(container.clientWidth, 1) / Math.max(container.clientHeight, 1);
-}
-
-function createDocShell() {
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(50, aspect(), 0.01, 10000);
-  const controls = new OrbitControls(camera, canvas);
-  controls.enableDamping = true;
-  controls.addEventListener("change", () => {
-    dirty = true;
-  });
-  addDefaultLighting(scene);
-  return { scene, camera, controls, root: null, hasGrid: false, gridHelper: null };
+function applyView(doc) {
+  if (!orbit) return;
+  if (!doc.view) {
+    frameDoc(doc);
+    return;
+  }
+  for (const k of VIEW_FIELDS) orbit[k] = orbit.desired[k] = doc.view[k];
+  orbit.target = doc.view.target.slice();
+  orbit.desired.target = doc.view.target.slice();
 }
 
 function disposeDoc(doc) {
-  if (!doc.root) return;
-  // Three.js doesn't garbage-collect GPU resources — geometries, materials, and textures need
-  // an explicit .dispose() or every closed tab leaks VRAM for the rest of the session.
-  doc.root.traverse((o) => {
-    o.geometry?.dispose();
-    const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
-    for (const m of mats) {
-      for (const key of ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "aoMap"]) {
-        m[key]?.dispose?.();
-      }
-      m.dispose?.();
+  if (!doc || !engine) return;
+  // unload refuses a model a scene still draws, so the node goes first.
+  if (doc.root) doc.scene.remove(doc.root);
+  if (doc.model) engine.unload(doc.model);
+  doc.root = null;
+  doc.model = null;
+}
+
+// ---------- Which document is on screen ----------
+
+function activeDoc() {
+  return activePath ? docs.get(activePath) || null : null;
+}
+
+/// One engine, several scenes: `run` takes the scene to draw, so switching files is stop-then-run
+/// rather than a second engine. `run` refuses to start twice, hence the stop first.
+function drawActive() {
+  if (!engine) return;
+  const doc = activeDoc();
+  if (!doc || doc.loadError || !doc.model) {
+    if (running !== null) {
+      engine.stop();
+      running = null;
     }
+    return;
+  }
+  if (running === activePath) return;
+  engine.stop();
+  engine.run(doc.scene, camera, { frame: (_alpha, clock) => orbit.update(clock.realDelta) });
+  running = activePath;
+}
+
+function refreshActiveState() {
+  const doc = activeDoc();
+  const failed = !!(doc && doc.loadError);
+  if (loadErrorEl) loadErrorEl.classList.toggle("is-visible", failed);
+  if (loadErrorText && failed) loadErrorText.textContent = doc.loadError;
+  // Kept in the layout rather than display:none so the engine's resize observer keeps seeing a
+  // sized canvas; a zero-sized one would have to be reconfigured on the way back.
+  if (canvas) canvas.style.visibility = failed ? "hidden" : "visible";
+  drawActive();
+}
+
+// ---------- Host events ----------
+// Every handler below runs behind this, and in the order the host sent them.
+//
+// It matters more than it looks. The host pushes `lowarc:openFile` exactly once, from the
+// iframe's own `load` event, on the reasoning that by then the page's scripts have had their
+// chance to start listening (see mountFileInGroup in tabs-inspector.js). That holds for a
+// listener, but not for a *usable engine*: `Winding.create` asks for a GPU device, compiles the
+// renderer's pipelines and bakes an environment, and finishes long after `load`. A handler that
+// checked for the engine and gave up would therefore drop the only openFile the file ever gets,
+// and the file would never appear. three.js built its renderer synchronously and so never had
+// this window. Nothing is dropped: it waits.
+const engineReady = setupEngine();
+let queue = engineReady;
+
+function whenReady(fn) {
+  queue = queue.then(async (ok) => {
+    if (ok) {
+      try {
+        await fn();
+      } catch (e) {
+        console.error("3d-viewer:", e);
+      }
+    }
+    return ok;
   });
 }
 
-// ---------- Loading: .parse(), never .load() ----------
-// GLTFLoader.load()/OBJLoader.load() do their own fetch() internally — connect-src 'none' in the
-// plugin CSP blocks that outright. .parse() works entirely off bytes already pushed to us via
-// lowarc:openFile, so it's the only entry point that's actually legal under this sandbox.
-async function loadIntoDoc(doc, ext, bytes) {
-  if (ext === ".glb") {
-    const gltf = await new Promise((resolve, reject) => {
-      gltfLoader.parse(bytes.buffer, "", resolve, reject);
-    });
-    return gltf.scene;
-  }
-  if (ext === ".obj") {
-    // Geometry only — v1 deliberately ignores mtllib (an external .mtl this plugin has no way
-    // to fetch under connect-src 'none', and no host mechanism yet resolves that reference).
-    const text = new TextDecoder("utf-8").decode(bytes);
-    const root = objLoader.parse(text);
-    root.traverse((o) => {
-      if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: 0.85 });
-    });
-    return root;
-  }
-  throw new Error(`Unsupported extension "${ext}".`);
-}
-
-window.lowarc.on("lowarc:openFile", async (payload) => {
-  if (!renderer || !payload || typeof payload.path !== "string" || docs.has(payload.path)) return;
-  const ext = extOf(payload.path);
-  const doc = createDocShell();
+window.lowarc.on("lowarc:openFile", (payload) => whenReady(async () => {
+  if (!payload || typeof payload.path !== "string" || docs.has(payload.path)) return;
+  // A model with no lights of its own is still lit: the scene's environment does it, which is why
+  // there is no light rig here the way the three.js version needed one.
+  const doc = { scene: engine.createScene(), root: null, model: null, loadError: null, min: null, max: null, view: null };
   docs.set(payload.path, doc);
-
   try {
-    const bytes = base64ToBytes(payload.contents);
-    const root = await loadIntoDoc(doc, ext, bytes);
-    doc.root = root;
-    doc.scene.add(root);
-    frameCameraToBounds(doc.camera, doc.controls, root);
-    doc.loadError = null;
+    await loadIntoDoc(doc, extOf(payload.path), base64ToBytes(payload.contents));
   } catch (e) {
-    doc.loadError = e && e.message ? e.message : String(e);
+    doc.loadError = messageOf(e);
   }
-  if (activePath === payload.path) refreshActiveState();
-  dirty = true;
-});
-
-window.lowarc.on("lowarc:activateFile", (payload) => {
-  const doc = payload && docs.get(payload.path);
-  if (!doc) return;
-  activePath = payload.path;
-  onResize();
-  refreshActiveState();
-  dirty = true;
-});
-
-window.lowarc.on("lowarc:closeFile", (payload) => {
-  const doc = payload && docs.get(payload.path);
-  if (!doc) return;
-  disposeDoc(doc);
-  doc.controls.dispose();
-  docs.delete(payload.path);
+  // activateFile can arrive while the load is still in flight, so the view is applied here rather
+  // than there for the file that is already in front by the time it finishes.
+  // The host sends activateFile right after openFile, and the queue runs them in that order, so
+  // by here activePath is already this file when it is the one in front.
   if (activePath === payload.path) {
+    applyView(doc);
+    refreshActiveState();
+  } else if (activePath === null) {
+    // Nothing else is showing: adopt it, rather than leaving a loaded file nobody draws.
+    activePath = payload.path;
+    applyView(doc);
+    refreshActiveState();
+  }
+}));
+
+window.lowarc.on("lowarc:activateFile", (payload) => whenReady(() => {
+  if (!payload || activePath === payload.path) return;
+  const doc = docs.get(payload.path);
+  // Ahead of its openFile only if the host ever reorders them; recording it is enough, since
+  // openFile adopts a path that is already active.
+  if (!doc) {
+    saveView(activeDoc());
+    activePath = payload.path;
+    return;
+  }
+  saveView(activeDoc());
+  activePath = payload.path;
+  applyView(doc);
+  refreshActiveState();
+}));
+
+window.lowarc.on("lowarc:closeFile", (payload) => whenReady(() => {
+  const path = payload && payload.path;
+  if (!path || !docs.has(path)) return;
+  if (running === path) {
+    engine.stop();
+    running = null;
+  }
+  disposeDoc(docs.get(path));
+  docs.delete(path);
+  if (activePath === path) {
     activePath = null;
     refreshActiveState();
   }
-});
-
-function refreshActiveState() {
-  const doc = activePath ? docs.get(activePath) : null;
-  const hasError = Boolean(doc && doc.loadError);
-  loadErrorEl.classList.toggle("is-visible", hasError);
-  if (hasError) loadErrorText.textContent = doc.loadError;
-  toolbar.querySelectorAll("button").forEach((b) => (b.disabled = !doc || hasError));
-}
+}));
 
 // ---------- Toolbar ----------
 
-function activeDoc() {
-  return activePath ? docs.get(activePath) : null;
-}
-
 document.getElementById("frame-view").addEventListener("click", () => {
   const doc = activeDoc();
-  if (doc && doc.root) {
-    frameCameraToBounds(doc.camera, doc.controls, doc.root);
-    dirty = true;
-  }
+  if (doc) frameDoc(doc);
 });
 
-document.getElementById("toggle-wireframe").addEventListener("click", () => {
-  const doc = activeDoc();
-  if (!doc || !doc.root) return;
-  doc.wireframe = !doc.wireframe;
-  doc.root.traverse((o) => {
-    const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
-    for (const m of mats) m.wireframe = doc.wireframe;
-  });
-  dirty = true;
+// ---------- Start ----------
+// setupEngine() was already started above, where the queue every handler waits on begins.
+engineReady.then((ok) => {
+  if (ok) refreshActiveState();
 });
 
-document.getElementById("toggle-grid").addEventListener("click", () => {
-  const doc = activeDoc();
-  if (!doc) return;
-  doc.hasGrid = !doc.hasGrid;
-  if (doc.hasGrid && !doc.gridHelper) {
-    const size = doc.root ? boundsOf(doc.root).size.length() || 10 : 10;
-    doc.gridHelper = new THREE.GridHelper(size * 2, 20);
-    doc.scene.add(doc.gridHelper);
-  } else if (doc.gridHelper) {
-    doc.gridHelper.visible = doc.hasGrid;
-  }
-  dirty = true;
-});
-
-// ---------- Resize / render loop ----------
-
-function onResize() {
-  if (!renderer) return;
-  const w = Math.max(container.clientWidth, 1);
-  const h = Math.max(container.clientHeight, 1);
-  renderer.setSize(w, h, false);
-  const doc = activeDoc();
-  if (doc) {
-    doc.camera.aspect = w / h;
-    doc.camera.updateProjectionMatrix();
-  }
-  dirty = true;
-}
-
-new ResizeObserver(onResize).observe(container);
-
-function tick() {
-  requestAnimationFrame(tick);
-  const doc = activeDoc();
-  if (!renderer || !doc) return;
-  doc.controls.update(); // no-op change events already set `dirty`; damping needs this every frame
-  if (!dirty) return;
-  renderer.render(doc.scene, doc.camera);
-  dirty = false;
-}
-
-renderer = setupRenderer();
-if (renderer) {
-  onResize();
-  tick();
-}

@@ -1272,7 +1272,7 @@ function parseSanitizedSvg(text) {
 // ---------- Markdown rendering (Overview/Changelog tabs) ----------
 // Vendored marked.js (src/vendor/marked/marked.umd.js, MIT; see MARKED_LICENSE): real CommonMark
 // support (tables, nested emphasis, the works) for ~44KB, the same vendor-a-real-library-under
-// src/vendor call this repo already makes for three.js/xterm.js/Monaco. Only modules.html/
+// src/vendor call this repo already makes for winding/xterm.js/Monaco. Only modules.html/
 // plugins.html load the vendor script; everywhere else primitives.js is loaded (editor.html,
 // settings.html, ...) this whole block is simply never exercised.
 function escapeHtml(text) {

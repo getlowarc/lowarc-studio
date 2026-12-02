@@ -1,7 +1,7 @@
 {
   "name": "3D Viewer",
-  "version": "0.1.0",
-  "description": "Views self-contained 3D assets (.glb, .obj) via three.js, vendored from the npm package (r0.185.1, MIT — see LICENSE.md). No external references yet — a loose .gltf pointing at separate .bin/texture files, or an .obj's mtllib, isn't resolved.",
+  "version": "0.2.0",
+  "description": "Views self-contained 3D assets (.glb) with Winding, vendored from winding-engine (1.11.0, MIT — see LICENSE.md). Needs WebGPU, and says so where there is none. External references aren't resolved: a loose .gltf pointing at separate .bin/texture files can't be completed, because a viewer is handed one file's bytes and nothing else.",
   "contributes": {
     "viewers": [
       {
@@ -9,7 +9,7 @@
         "title": "3D",
         "entry": "index.html",
         "binary": true,
-        "extensions": [".glb", ".obj"]
+        "extensions": [".glb", ".gltf"]
       }
     ]
   }
