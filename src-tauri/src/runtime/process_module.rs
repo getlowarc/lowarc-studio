@@ -94,13 +94,22 @@ pub struct ProcessModule {
     compile_items: Value,
 }
 
-/// The frame request, serialised straight from borrowed state. A `json!` macro would have to own
+/// Each key of `shared`, already serialised. Rebuilt only when the module that owns it publishes.
+///
+/// Serialising is what the frame loop actually spends its time on, and the same unchanged state
+/// was being re-serialised once per consumer per frame: with four modules reading three providers
+/// that is twelve walks of the same trees where three would do. A `RawValue` writes its bytes
+/// straight through, so a consumer's request is assembled by copying text rather than by walking
+/// a `Value` again.
+pub type SharedWire = std::collections::HashMap<String, Box<serde_json::value::RawValue>>;
+
+/// The frame request, assembled from pre-serialised state. A `json!` macro would have to own
 /// everything it is given, which is what forced the per-consumer deep clone this replaces.
 #[derive(serde::Serialize)]
 struct FrameRequest<'a> {
     phase: &'static str,
     delta: f64,
-    shared: &'a std::collections::BTreeMap<&'a str, &'a Value>,
+    shared: &'a std::collections::BTreeMap<&'a str, &'a serde_json::value::RawValue>,
 }
 
 impl ProcessModule {
@@ -222,23 +231,19 @@ impl ProcessModule {
     /// returned trace. It used to be built and deep-cloned unconditionally, and then dropped unread
     /// on every tick of a free-running loop, which is every tick that is not a step or a
     /// breakpoint: two full copies of the payload per module per frame, for nothing.
-    pub fn frame(
-        &self,
-        delta_seconds: f64,
-        all_shared: &serde_json::Map<String, Value>,
-        want_trace: bool,
-    ) -> Option<(Value, Value, f64)> {
+    pub fn frame(&self, delta_seconds: f64, all_shared: &SharedWire, want_trace: bool) -> Option<(Value, Value, f64)> {
         if !self.wants_frames || self.dead.load(Ordering::SeqCst) {
             return None;
         }
-        // Borrowed, not cloned. This used to deep-copy every required value into a fresh map every
-        // frame, which made the cost O(consumers x providers x payload): adding one module that
-        // draws added its payload to EVERY consumer of that contract, not just to the run.
-        let shared: std::collections::BTreeMap<&str, &Value> = self
+        // Borrowed and already serialised. This used to deep-copy every required value into a
+        // fresh map and then walk it again to produce JSON, once per consumer per frame, which
+        // made the cost O(consumers x providers x payload): adding one more module that draws
+        // added its payload to EVERY consumer of that contract rather than once to the run.
+        let shared: std::collections::BTreeMap<&str, &serde_json::value::RawValue> = self
             .requires
             .iter()
             .filter_map(|dep_id| all_shared.get_key_value(dep_id.as_str()))
-            .map(|(k, v)| (k.as_str(), v))
+            .map(|(k, v)| (k.as_str(), v.as_ref()))
             .collect();
         let request = FrameRequest { phase: "frame", delta: delta_seconds, shared: &shared };
         let started = Instant::now();
@@ -422,6 +427,13 @@ pub fn spawn_and_run(descriptors: Vec<(&ModuleInfo, ProcessDescriptor)>, ctx: &R
     // right here (not behind an Arc<Mutex<_>>) since driver::run's tick closure is the only thing
     // that ever touches it, on this one thread, never concurrently with anything else.
     let mut shared: serde_json::Map<String, Value> = serde_json::Map::new();
+    // The same state, serialised, so a consumer's request is assembled from bytes. See SharedWire.
+    let mut wire: SharedWire = SharedWire::new();
+    // Only keys somebody actually requires are ever serialised. A module that publishes state no
+    // other module asked for should cost what it always did: serialising it would be work done
+    // purely so it could be thrown away.
+    let wanted: std::collections::HashSet<&str> =
+        started.iter().flat_map(|m| m.requires.iter().map(|r| r.as_str())).collect();
 
     let mut frame_index: u64 = 0;
     crate::runtime::driver::run(ctx.target_fps, &ctx.stop_flag, &ctx.debug.pause_flag, &ctx.debug.step_request, |delta| {
@@ -442,10 +454,19 @@ pub fn spawn_and_run(descriptors: Vec<(&ModuleInfo, ProcessDescriptor)>, ctx: &R
         let mut triggered: Option<Breakpoint> = None;
 
         for m in &started {
-            let Some((request, reply, duration_ms)) = m.frame(delta, &shared, want_trace) else { continue };
+            let Some((request, reply, duration_ms)) = m.frame(delta, &wire, want_trace) else { continue };
             if let Some(publish) = reply.get("publish").and_then(|p| p.as_object()) {
-                shared.entry(m.id.clone()).or_insert_with(|| Value::Object(Default::default())).as_object_mut().unwrap().extend(publish.clone());
+                merge_publish(&mut shared, &m.id, publish);
                 mirror_onto_contracts(&mut shared, &m.id, &m.provides);
+                // Only the keys this module just changed need re-serialising: its own, and every
+                // contract it provides. Every other module's state is still exactly the bytes
+                // that were cached the last time it published.
+                if wanted.contains(m.id.as_str()) {
+                    reserialise(&mut wire, &shared, &m.id);
+                }
+                for p in m.provides.iter().filter(|p| wanted.contains(p.contract.as_str())) {
+                    reserialise(&mut wire, &shared, &p.contract);
+                }
             }
             if triggered.is_none() {
                 triggered = runtime_loader::check_frame_breakpoints(&ctx.debug.breakpoints, &m.id, &reply);
@@ -493,6 +514,45 @@ pub struct ProcessLoader;
 /// would silently make a gathered draw list's z-order alphabetical. Entries append on first publish
 /// and update in place after, so the array is in run order, which already guarantees a provider ran
 /// before its consumers this tick.
+/// Merges what a module just published into its own entry, which persists across frames.
+///
+/// A module may publish only the keys that changed; the rest keep their last value. That is worth
+/// stating because it is free and nothing used it: republishing an unchanged 64KB draw list costs
+/// the same as changing it.
+///
+/// Publishing `null` for a key REMOVES it. Without that, an entry could only ever grow: nothing
+/// else ever cleared a key, so a module publishing varying key names grew its entry for the life
+/// of the run, and every consumer paid to carry the accumulated leftovers every frame. It also
+/// let a consumer keep reading a key its producer had stopped sending, which is the opposite of
+/// what a declarative per-frame publish is supposed to mean.
+fn merge_publish(shared: &mut serde_json::Map<String, Value>, id: &str, publish: &serde_json::Map<String, Value>) {
+    let entry = shared.entry(id.to_string()).or_insert_with(|| Value::Object(Default::default()));
+    let Some(obj) = entry.as_object_mut() else { return };
+    for (key, value) in publish {
+        if value.is_null() {
+            obj.remove(key);
+        } else {
+            obj.insert(key.clone(), value.clone());
+        }
+    }
+}
+
+/// Caches one key of `shared` in its serialised form. See SharedWire.
+fn reserialise(wire: &mut SharedWire, shared: &serde_json::Map<String, Value>, key: &str) {
+    let Some(value) = shared.get(key) else {
+        wire.remove(key);
+        return;
+    };
+    match serde_json::value::to_raw_value(value) {
+        Ok(raw) => {
+            wire.insert(key.to_string(), raw);
+        }
+        Err(_) => {
+            wire.remove(key);
+        }
+    }
+}
+
 fn mirror_onto_contracts(shared: &mut serde_json::Map<String, Value>, id: &str, provides: &[Provision]) {
     if provides.is_empty() {
         return;
@@ -563,13 +623,49 @@ mod tests {
     }
 
     fn publish_speaking(shared: &mut serde_json::Map<String, Value>, id: &str, provides: &[(&str, &str)], state: Value) {
-        let entry = shared.entry(id.to_string()).or_insert_with(|| Value::Object(Default::default()));
-        entry.as_object_mut().unwrap().extend(state.as_object().unwrap().clone());
+        merge_publish(shared, id, state.as_object().unwrap());
         let provides: Vec<Provision> = provides
             .iter()
             .map(|(c, v)| Provision { contract: c.to_string(), version: v.to_string(), ..Default::default() })
             .collect();
         mirror_onto_contracts(shared, id, &provides);
+    }
+
+    #[test]
+    fn a_module_may_publish_only_what_changed() {
+        // The entry persists, so a module that republishes nothing keeps its last value. This has
+        // always been true and was never written down, which is why nothing used it.
+        let mut shared = serde_json::Map::new();
+        publish(&mut shared, "world", &[], json!({"draw": ["floor"], "tint": "red"}));
+        publish(&mut shared, "world", &[], json!({"tint": "blue"}));
+
+        assert_eq!(shared["world"]["draw"], json!(["floor"]), "an unpublished key keeps its value");
+        assert_eq!(shared["world"]["tint"], json!("blue"), "a republished one is replaced");
+    }
+
+    #[test]
+    fn publishing_null_removes_a_key_rather_than_storing_a_null() {
+        // The only way an entry can shrink. Without it a module publishing varying key names grew
+        // its entry for the life of the run, and every consumer carried the leftovers every frame.
+        let mut shared = serde_json::Map::new();
+        publish(&mut shared, "world", &[], json!({"draw": ["floor"], "debug": ["grid"]}));
+        publish(&mut shared, "world", &[], json!({"debug": null}));
+
+        let entry = shared["world"].as_object().unwrap();
+        assert!(!entry.contains_key("debug"), "the key is gone, not set to null: {entry:?}");
+        assert_eq!(entry["draw"], json!(["floor"]), "and its neighbours are untouched");
+    }
+
+    #[test]
+    fn a_removed_key_leaves_the_gathered_contract_entry_too() {
+        let mut shared = serde_json::Map::new();
+        publish(&mut shared, "world", &["draw-commands"], json!({"draw": ["floor"], "debug": ["grid"]}));
+        publish(&mut shared, "world", &["draw-commands"], json!({"debug": null}));
+
+        let gathered = shared["draw-commands"].as_array().unwrap();
+        assert_eq!(gathered.len(), 1);
+        assert!(gathered[0].get("debug").is_none(), "a consumer reading the role must not see it either");
+        assert_eq!(gathered[0]["draw"], json!(["floor"]));
     }
 
     #[test]

@@ -110,16 +110,26 @@ fn measure(label: &str, module_count: usize, payload: usize, frames: usize, wiri
     // Exactly what spawn_and_run does: a reply's publish is merged into shared under the module's
     // own id, so the next module's frame request carries it.
     let mut shared = serde_json::Map::<String, Value>::new();
-    let tick = |modules: &Vec<ProcessModule>, shared: &mut serde_json::Map<String, Value>, out: &mut Vec<f64>| {
+    let mut wire = lowarc_studio_lib::runtime::process_module::SharedWire::new();
+    let wanted: std::collections::HashSet<String> = (0..module_count)
+        .flat_map(|i| match wiring {
+            Wiring::None => vec![],
+            Wiring::Chain => if i == 0 { vec![] } else { vec![format!("m{}", i - 1)] },
+            Wiring::FanIn => (0..i).map(|j| format!("m{j}")).collect(),
+        })
+        .collect();
+    let tick = |modules: &Vec<ProcessModule>,
+                shared: &mut serde_json::Map<String, Value>,
+                wire: &mut lowarc_studio_lib::runtime::process_module::SharedWire,
+                out: &mut Vec<f64>| {
         for m in modules {
-            let Some((_, reply, ms)) = m.frame(1.0 / 60.0, shared, false) else { continue };
+            let Some((_, reply, ms)) = m.frame(1.0 / 60.0, wire, false) else { continue };
             if let Some(publish) = reply.get("publish").and_then(|p| p.as_object()) {
-                shared
-                    .entry(m.id.clone())
-                    .or_insert_with(|| Value::Object(Default::default()))
-                    .as_object_mut()
-                    .unwrap()
-                    .extend(publish.clone());
+                let entry = shared.entry(m.id.clone()).or_insert_with(|| Value::Object(Default::default()));
+                entry.as_object_mut().unwrap().extend(publish.clone());
+                if wanted.contains(m.id.as_str()) {
+                    wire.insert(m.id.clone(), serde_json::value::to_raw_value(&shared[&m.id]).unwrap());
+                }
             }
             out.push(ms);
         }
@@ -127,14 +137,14 @@ fn measure(label: &str, module_count: usize, payload: usize, frames: usize, wiri
 
     let mut warm = Vec::new();
     for _ in 0..20 {
-        tick(&modules, &mut shared, &mut warm);
+        tick(&modules, &mut shared, &mut wire, &mut warm);
     }
 
     let mut per_module = Vec::with_capacity(frames * module_count);
     let mut per_frame = Vec::with_capacity(frames);
     for _ in 0..frames {
         let t = std::time::Instant::now();
-        tick(&modules, &mut shared, &mut per_module);
+        tick(&modules, &mut shared, &mut wire, &mut per_module);
         per_frame.push(t.elapsed().as_secs_f64() * 1000.0);
     }
 
