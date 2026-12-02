@@ -112,7 +112,7 @@ fn measure(label: &str, module_count: usize, payload: usize, frames: usize, wiri
     let mut shared = serde_json::Map::<String, Value>::new();
     let tick = |modules: &Vec<ProcessModule>, shared: &mut serde_json::Map<String, Value>, out: &mut Vec<f64>| {
         for m in modules {
-            let Some((_, reply, ms)) = m.frame(1.0 / 60.0, shared) else { continue };
+            let Some((_, reply, ms)) = m.frame(1.0 / 60.0, shared, false) else { continue };
             if let Some(publish) = reply.get("publish").and_then(|p| p.as_object()) {
                 shared
                     .entry(m.id.clone())

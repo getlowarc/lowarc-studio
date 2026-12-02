@@ -94,6 +94,15 @@ pub struct ProcessModule {
     compile_items: Value,
 }
 
+/// The frame request, serialised straight from borrowed state. A `json!` macro would have to own
+/// everything it is given, which is what forced the per-consumer deep clone this replaces.
+#[derive(serde::Serialize)]
+struct FrameRequest<'a> {
+    phase: &'static str,
+    delta: f64,
+    shared: &'a std::collections::BTreeMap<&'a str, &'a Value>,
+}
+
 impl ProcessModule {
     #[allow(clippy::too_many_arguments)]
     pub fn spawn(
@@ -136,11 +145,15 @@ impl ProcessModule {
         })
     }
 
-    fn request(&self, message: Value) -> Value {
+    /// Takes anything serialisable by reference rather than an owned `Value`. It only ever
+    /// serialises what it is given, so taking ownership forced `frame` to deep-clone the whole
+    /// request, payload included, once per module per frame. Being generic also lets `frame` hand
+    /// over a BORROWED view of the shared state instead of building an owned copy of it.
+    fn request<T: serde::Serialize>(&self, message: &T) -> Value {
         if self.dead.load(Ordering::SeqCst) {
             return json!({"ok": false, "error": "module process ended"});
         }
-        let mut line = serde_json::to_string(&message).unwrap_or_default();
+        let mut line = serde_json::to_string(message).unwrap_or_default();
         line.push('\n');
         {
             let mut stdin = self.stdin.lock();
@@ -163,7 +176,7 @@ impl ProcessModule {
     }
 
     pub fn compile(&mut self, source_code: &str, source_path: &str) -> bool {
-        let reply = self.request(json!({"phase": "compile", "sourceCode": source_code, "sourcePath": source_path}));
+        let reply = self.request(&json!({"phase": "compile", "sourceCode": source_code, "sourcePath": source_path}));
         if !Self::ok(&reply) {
             (self.log)(LogLevel::Error, &format!(
                 "Module \"{}\" failed to compile — skipped. {}",
@@ -183,7 +196,7 @@ impl ProcessModule {
     /// log alike, without failing the module. Degrading is the intended behavior, being silent
     /// about it was not.
     pub fn start(&self, settings: &Value) -> bool {
-        let reply = self.request(json!({"phase": "start", "settings": settings, "items": self.compile_items}));
+        let reply = self.request(&json!({"phase": "start", "settings": settings, "items": self.compile_items}));
         if !Self::ok(&reply) {
             (self.log)(LogLevel::Error, &format!(
                 "[{}] OnStart threw: {}", self.name, reply.get("error").and_then(|e| e.as_str()).unwrap_or("")
@@ -205,16 +218,33 @@ impl ProcessModule {
     /// published); this filters it down to just the entries this module actually `requires`
     /// before it ever reaches the wire, so a module's own request payload only ever contains
     /// state it declared a dependency on. See this file's own header comment for why.
-    pub fn frame(&self, delta_seconds: f64, all_shared: &serde_json::Map<String, Value>) -> Option<(Value, Value, f64)> {
+    /// `want_trace` decides whether the request is also materialised as an owned `Value` for the
+    /// returned trace. It used to be built and deep-cloned unconditionally, and then dropped unread
+    /// on every tick of a free-running loop, which is every tick that is not a step or a
+    /// breakpoint: two full copies of the payload per module per frame, for nothing.
+    pub fn frame(
+        &self,
+        delta_seconds: f64,
+        all_shared: &serde_json::Map<String, Value>,
+        want_trace: bool,
+    ) -> Option<(Value, Value, f64)> {
         if !self.wants_frames || self.dead.load(Ordering::SeqCst) {
             return None;
         }
-        let shared: serde_json::Map<String, Value> =
-            self.requires.iter().filter_map(|dep_id| all_shared.get(dep_id).map(|v| (dep_id.clone(), v.clone()))).collect();
-        let request = json!({"phase": "frame", "delta": delta_seconds, "shared": shared});
+        // Borrowed, not cloned. This used to deep-copy every required value into a fresh map every
+        // frame, which made the cost O(consumers x providers x payload): adding one module that
+        // draws added its payload to EVERY consumer of that contract, not just to the run.
+        let shared: std::collections::BTreeMap<&str, &Value> = self
+            .requires
+            .iter()
+            .filter_map(|dep_id| all_shared.get_key_value(dep_id.as_str()))
+            .map(|(k, v)| (k.as_str(), v))
+            .collect();
+        let request = FrameRequest { phase: "frame", delta: delta_seconds, shared: &shared };
         let started = Instant::now();
-        let reply = self.request(request.clone());
+        let reply = self.request(&request);
         let duration_ms = started.elapsed().as_secs_f64() * 1000.0;
+        let request = if want_trace { serde_json::to_value(&request).unwrap_or(Value::Null) } else { Value::Null };
         if !Self::ok(&reply) {
             (self.log)(LogLevel::Error, &format!(
                 "[{}] OnFrame threw: {}", self.name, reply.get("error").and_then(|e| e.as_str()).unwrap_or("")
@@ -225,7 +255,7 @@ impl ProcessModule {
 
     pub fn stop_and_kill(&self) {
         if !self.dead.load(Ordering::SeqCst) {
-            let _ = self.request(json!({"phase": "stop"}));
+            let _ = self.request(&json!({"phase": "stop"}));
         }
         self.kill();
     }
@@ -396,11 +426,23 @@ pub fn spawn_and_run(descriptors: Vec<(&ModuleInfo, ProcessDescriptor)>, ctx: &R
     let mut frame_index: u64 = 0;
     crate::runtime::driver::run(ctx.target_fps, &ctx.stop_flag, &ctx.debug.pause_flag, &ctx.debug.step_request, |delta| {
         frame_index += 1;
-        let mut modules_trace = Vec::with_capacity(started.len());
+
+        // Whether this tick's trace can possibly be read, decided once up front.
+        //
+        // Already paused means a step, and the trace is the thing the user asked for. Breakpoints
+        // set means one could fire partway through the loop, and the traces of modules that ran
+        // BEFORE it fired are then needed retroactively, so they have to be built as we go. With
+        // neither, nothing can newly trigger and nothing will read it: building the trace at all
+        // is pure waste, and it is the waste that let `frame` keep a borrowed view of `shared`
+        // rather than an owned copy of every payload.
+        let want_trace =
+            ctx.debug.pause_flag.load(Ordering::SeqCst) || !ctx.debug.breakpoints.lock().is_empty();
+
+        let mut modules_trace = if want_trace { Vec::with_capacity(started.len()) } else { Vec::new() };
         let mut triggered: Option<Breakpoint> = None;
 
         for m in &started {
-            let Some((request, reply, duration_ms)) = m.frame(delta, &shared) else { continue };
+            let Some((request, reply, duration_ms)) = m.frame(delta, &shared, want_trace) else { continue };
             if let Some(publish) = reply.get("publish").and_then(|p| p.as_object()) {
                 shared.entry(m.id.clone()).or_insert_with(|| Value::Object(Default::default())).as_object_mut().unwrap().extend(publish.clone());
                 mirror_onto_contracts(&mut shared, &m.id, &m.provides);
@@ -408,7 +450,9 @@ pub fn spawn_and_run(descriptors: Vec<(&ModuleInfo, ProcessDescriptor)>, ctx: &R
             if triggered.is_none() {
                 triggered = runtime_loader::check_frame_breakpoints(&ctx.debug.breakpoints, &m.id, &reply);
             }
-            modules_trace.push(FrameModuleTrace { id: m.id.clone(), request, reply, duration_ms });
+            if want_trace {
+                modules_trace.push(FrameModuleTrace { id: m.id.clone(), request, reply, duration_ms });
+            }
         }
 
         if triggered.is_none() {

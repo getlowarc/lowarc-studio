@@ -362,15 +362,17 @@ fn build_window(event_loop: &ActiveEventLoop, settings: &WindowSettings) -> Resu
 /// modules can draw; each publishes its own list, and they land here concatenated. Since draw order
 /// is list order, run order is z-order: a debug overlay that requires the module it annotates
 /// therefore draws on top of it, for free, with nobody arranging that.
-fn gather(msg: &Value, contract: &str, key: &str) -> Vec<Value> {
-    let Some(providers) = msg.pointer(&format!("/shared/{contract}")).and_then(|v| v.as_array()) else {
+/// Borrows rather than clones. The commands are already owned by the parsed frame message, which
+/// outlives the render, and nothing here writes to them: cloning the whole draw list every frame
+/// was copying the largest payload in the system for no reason.
+///
+/// Indexed directly rather than through a JSON Pointer: `pointer` needed a format! per frame, and
+/// would silently find nothing for any contract id containing `/` or `~`, which are its escapes.
+fn gather<'a>(msg: &'a Value, contract: &str, key: &str) -> Vec<&'a Value> {
+    let Some(providers) = msg.get("shared").and_then(|s| s.get(contract)).and_then(|v| v.as_array()) else {
         return Vec::new();
     };
-    providers
-        .iter()
-        .filter_map(|p| p.get(key).and_then(|v| v.as_array()))
-        .flat_map(|list| list.iter().cloned())
-        .collect()
+    providers.iter().filter_map(|p| p.get(key).and_then(|v| v.as_array())).flatten().collect()
 }
 
 // ---------- draw commands ----------
@@ -555,7 +557,7 @@ fn draw_command(app: &mut App, cmd: &Value, width: f32, height: f32) {
 
 /// Draws one frame's command list and presents it. Separated from the protocol handling above it so
 /// the "what does a frame do" logic reads in one piece.
-fn render_frame(app: &mut App, commands: &[Value]) {
+fn render_frame(app: &mut App, commands: &[&Value]) {
     let Some(gfx) = app.gfx.as_ref() else { return };
     let size = gfx.window.inner_size();
     let (width, height) = (size.width as f32, size.height as f32);

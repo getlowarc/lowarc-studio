@@ -77,8 +77,14 @@ impl RuntimeLoader for NativeLoader {
         "native"
     }
 
+    /// Contract modules are excluded before the descriptor check, exactly as ProcessLoader does
+    /// and for the same reason: a contract defines a vocabulary and ships no descriptor by design,
+    /// so counting it makes one installed contract answer "no loader recognises this project".
+    /// Without this filter a native module could not run in ANY project that used a contract,
+    /// which is every real one.
     fn can_handle(&self, modules: &[ModuleInfo]) -> bool {
-        !modules.is_empty() && modules.iter().all(|i| i.folder.join(DESCRIPTOR_NAME).exists())
+        let runnable: Vec<&ModuleInfo> = modules.iter().filter(|i| !i.manifest.is_contract()).collect();
+        !runnable.is_empty() && runnable.iter().all(|i| i.folder.join(DESCRIPTOR_NAME).exists())
     }
 
     fn run(&self, modules: Vec<ModuleInfo>, ctx: &RunContext) -> Result<(), String> {
@@ -87,6 +93,9 @@ impl RuntimeLoader for NativeLoader {
 
         let mut descriptors = Vec::new();
         for info in &ordered {
+            if info.manifest.is_contract() {
+                continue; // a definition, not something to run. See Manifest::kind
+            }
             if NativeDescriptor::read(&info.folder).is_none() {
                 (ctx.log)(LogLevel::Error, &format!("Module folder \"{}\" has no readable native.json — skipped.", info.folder.display()));
                 continue;
