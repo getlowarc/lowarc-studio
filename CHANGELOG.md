@@ -62,6 +62,21 @@ means reading back through the commit log.
 - `Manifest::read` reports why a manifest could not be read, down to the line and column, instead of
   discarding the parse error and leaving every caller to say "unreadable".
 
+### Security
+
+- Eight advisories closed by dependency bumps, none of them in this codebase's own code. The one
+  that mattered: `zip` 4.6.1 reached the binary through `tauri-plugin-updater`, carrying a critical
+  parser differential (zip cloaking) that can overwrite arbitrary files, plus a symlink
+  memory-exhaustion issue and an AES HMAC bypass. That is the code that unpacks a downloaded
+  update, so it is worth being unambiguous about. `tauri-plugin-updater` 2.14.1 is the first
+  release to require `zip` 9, which is the patched line; it was reachable without changing the
+  manifest. `rustls` went to 0.23.47, closing three advisories including TLS master secrets being
+  exposed through `Debug` formatting, and `cookie` to 0.18.3.
+- Still open, and not fixable here: a `glib` unsoundness wanting 0.20. It is pinned at 0.18.5 by
+  `gtk` 0.18, which is the GTK stack Tauri v2 builds its Linux WebView on, so it moves when Tauri
+  moves. It affects Linux builds only -- `glib` is absent from the Windows dependency graph
+  entirely.
+
 ---
 
 **0.58.6 Daedalus** is where this changelog starts, and nothing before it is listed. There has never
