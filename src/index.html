@@ -111,61 +111,29 @@
       .recent-list {
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        /* 6px, not the 2px a one-line list uses: these rows are two lines, so at 2px the name of
+           one row sits closer to the path above it than to its own path, and the list reads as a
+           block of text rather than as records. The rows stay the shared size; the list spaces
+           them, which is the container's job and not the row's. */
+        gap: 6px;
       }
 
-      .recent-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 12px;
-        border-radius: 4px;
-        border: 1px solid transparent;
-        cursor: pointer;
-      }
-
-      .recent-item:hover {
-        background: var(--bg-hover);
-        border-color: var(--border);
-      }
-
-      .recent-item-main {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-
-      .recent-item .name {
-        font-size: 14px;
-      }
-
-      .recent-item .path {
-        font-size: 12px;
-        color: var(--fg-dim);
-      }
-
-      .recent-item.missing {
+      /* The rows themselves are the shared .list-row (ROW-1); what used to be here was a
+         hand-written two-line row with its own padding, its own 14px/12px type and its own hover
+         border. All that is left is the one thing the component has no opinion about: a recent
+         project whose folder is no longer on disk. */
+      .list-row.is-missing {
         cursor: default;
         opacity: 0.6;
       }
 
-      .recent-item.missing:hover {
+      .list-row.is-missing:hover {
         background: none;
-        border-color: transparent;
       }
 
-      .recent-item.missing .path::after {
+      .list-row.is-missing .list-row-meta::after {
         content: " — not found";
         color: var(--danger);
-      }
-
-      .recent-item-actions {
-        flex: none;
-        display: flex;
-        align-items: center;
-        gap: 2px;
       }
 
       .empty-state {

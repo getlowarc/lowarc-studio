@@ -47,6 +47,9 @@
     search:
       '<circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="' + S + '" />' +
       stroke("M11 11L14.5 14.5", CAP),
+    pin:
+      '<circle cx="8" cy="5.5" r="3" stroke="currentColor" stroke-width="' + S + '" />' +
+      stroke("M8 8.5v5", CAP),
     trash: stroke("M3 5h10M6.5 5V3.5h3V5M4.5 5l.5 8a1 1 0 001 1h4a1 1 0 001-1l.5-8", BOTH),
     refresh: stroke("M13 8A5 5 0 1 1 11.5 4.5", CAP) + stroke("M13 2.5V5.5H10", BOTH),
     "external-link": stroke("M6 10l5-5M8 5h3v3", BOTH),

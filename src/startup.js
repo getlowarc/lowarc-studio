@@ -14,13 +14,9 @@ function openEditor(projectPath) {
   window.location.href = `editor.html?project=${encodeURIComponent(projectPath)}`;
 }
 
-// Icons for the row actions (sized by the .btn-icon-only.btn-sm primitive, not by the SVG itself —
-// matching every other icon button in the app). PIN_ICON does double duty as both the "Pin"
-// ⋮-menu item's icon-less label and the standalone Unpin button: a pin glyph reads fine for
-// "unpin" too given the row it's sitting on.
-const PIN_ICON = '<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.5" r="3" stroke="currentColor" stroke-width="1.3" /><path d="M8 8.5v5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" /></svg>';
-const TRASH_ICON = '<svg viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10M6.5 4.5V3a1 1 0 011-1h1a1 1 0 011 1v1.5M6 7v4M10 7v4M4 4.5l.6 8a1 1 0 001 .9h4.8a1 1 0 001-.9l.6-8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
-const MORE_ICON = '<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="3.5" r="1.3" fill="currentColor" /><circle cx="8" cy="8" r="1.3" fill="currentColor" /><circle cx="8" cy="12.5" r="1.3" fill="currentColor" /></svg>';
+// ICO-2: the row action icons come from the shared sheet (ui-icons-shared.js), which this page
+// already loads. The pin glyph does double duty as the standalone Unpin button and the "Pin"
+// ⋮-menu item: a pin reads fine for "unpin" given the row it is sitting on.
 
 // Any open ⋮ menu closes on an outside click: same mechanic as editor.html's menu bar, just not
 // tracked by a fixed id list since there's one per row and rows get rebuilt on every reload.
@@ -30,16 +26,20 @@ document.addEventListener("click", () => {
 
 function buildRecentItem(project, isPinned) {
   const item = document.createElement("div");
-  item.className = "recent-item" + (project.exists ? "" : " missing");
+  // Inset: this list sits in the middle of a padded page rather than running to a panel edge.
+  // is-missing, not missing: STA-4 wants the prefix on every state class.
+  item.className = "list-row list-row-inset" + (project.exists ? "" : " is-missing");
 
   const main = document.createElement("div");
-  main.className = "recent-item-main";
+  main.className = "list-row-main";
   const name = document.createElement("div");
-  name.className = "name";
+  name.className = "list-row-label";
   name.textContent = project.name;
   const path = document.createElement("div");
-  path.className = "path";
+  path.className = "list-row-meta";
   path.textContent = project.path;
+  // ROW-4: a full project path never fits.
+  path.title = project.path;
   main.appendChild(name);
   main.appendChild(path);
   item.appendChild(main);
@@ -56,7 +56,7 @@ function buildRecentItem(project, isPinned) {
   }
 
   const actions = document.createElement("div");
-  actions.className = "recent-item-actions";
+  actions.className = "list-row-trailing";
 
   // Primary action: Delete on a Recents row, Unpin on a Pinned row — never both, and never
   // folded into the ⋮ menu (a standalone button here, not a menu item, on purpose).
@@ -65,7 +65,7 @@ function buildRecentItem(project, isPinned) {
   primaryBtn.className = "btn btn-icon-only btn-sm btn-ghost";
   primaryBtn.setAttribute("aria-label", isPinned ? "Unpin" : "Delete");
   primaryBtn.dataset.tooltip = isPinned ? "Unpin" : "Delete";
-  primaryBtn.innerHTML = isPinned ? PIN_ICON : TRASH_ICON;
+  primaryBtn.innerHTML = window.lowarcIcon(isPinned ? "pin" : "trash");
   primaryBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
     try {
@@ -89,7 +89,7 @@ function buildRecentItem(project, isPinned) {
   menuTrigger.className = "btn btn-icon-only btn-sm btn-ghost";
   menuTrigger.setAttribute("aria-label", "More");
   menuTrigger.dataset.tooltip = "More";
-  menuTrigger.innerHTML = MORE_ICON;
+  menuTrigger.innerHTML = window.lowarcIcon("more-vertical");
   menuTrigger.addEventListener("click", (e) => {
     e.stopPropagation();
     const wasOpen = menuWrap.classList.contains("is-open");
