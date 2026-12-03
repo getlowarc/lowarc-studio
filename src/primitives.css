@@ -46,7 +46,7 @@
 }
 
 .dropdown-menu-group-title {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -346,7 +346,7 @@
 
 .toast-body {
   flex: 1;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.4;
   padding-top: 1px;
 }
@@ -435,7 +435,7 @@
 }
 
 .popup-header h2 {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   margin: 0;
 }
@@ -560,7 +560,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  font-size: 13px;
+  font-size: 12px;
   padding: 6px 10px;
   border-radius: 4px;
   color: var(--fg);
@@ -652,7 +652,7 @@
 
 .manage-list-empty {
   color: var(--fg-dim);
-  font-size: 13px;
+  font-size: 12px;
   padding: 8px 4px;
 }
 
@@ -666,7 +666,7 @@
 .manage-detail-empty,
 .marketplace-placeholder {
   color: var(--fg-dim);
-  font-size: 13px;
+  font-size: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -709,7 +709,7 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 600;
   margin: 0 0 4px;
 }
@@ -730,7 +730,7 @@
 }
 
 .detail-description {
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.5;
   margin-bottom: 16px;
 }
@@ -803,6 +803,16 @@
   margin-top: 0;
 }
 
+/* TYP-1 EXEMPTION, deliberate. Everything below renders a plugin's or module's own README,
+   CHANGELOG or LICENSE through renderMarkdown() -- a document, not app chrome, and the only place
+   in the app showing text somebody else wrote.
+     TYP-1's four sizes cannot express it. With body at 12px, the scale leaves 14 and 20 for three
+   heading levels, so any on-scale answer makes two of h1/h2/h3 the same size and a README with two
+   heading depths stops showing the difference. Weight (TYP-2) does not rescue it either: three
+   weights at one size reads as flat text with bold lines in it.
+     So the heading stack keeps its own 18/16/14. Body, lists and code DO follow the scale, because
+   those are the parts that sit next to app chrome and should match it. The exemption is the
+   hierarchy, not the whole block. */
 .detail-tab-panel h1 {
   font-size: 18px;
 }
@@ -816,7 +826,7 @@
 }
 
 .detail-tab-panel p {
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.6;
   margin: 0 0 12px;
 }
@@ -847,7 +857,7 @@
 .detail-tab-panel ol {
   margin: 0 0 12px;
   padding-left: 22px;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.6;
 }
 

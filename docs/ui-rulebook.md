@@ -110,6 +110,13 @@ one exception.
 | `14px` | Emphasis, section headings, primary controls |
 | `20px` | Display: page titles and the welcome screen only |
 
+**TYP-1a.** One exemption: text rendered from somebody else's markdown. A plugin's or module's
+README, CHANGELOG or LICENSE, shown through `renderMarkdown()` in the detail pane, keeps its own
+heading stack (`18 / 16 / 14`). With body text at 12px the four sizes leave only 14 and 20 for
+three heading levels, so every on-scale answer collapses two of them and a document with two
+heading depths stops showing the difference. The exemption covers the heading hierarchy only:
+body, lists and code in that block follow TYP-1 like everything else.
+
 **TYP-2.** Weight carries emphasis before size does. Reach for a heavier weight at the same size
 before stepping up.
 

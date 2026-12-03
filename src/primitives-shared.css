@@ -290,8 +290,12 @@
   gap: 6px;
 }
 
+/* TYP-2: a label and its hint are both 12px --fg-dim, so weight is what separates them. The
+   label used to be 13px, which is off TYP-1's scale; dropping it to 12px without this would have
+   made a field's label and its hint pixel-identical. */
 .field-label {
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--fg-dim);
 }
 
@@ -375,7 +379,7 @@
   justify-content: center;
   width: 22px;
   height: 50%;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1;
   color: var(--fg-dim);
   cursor: pointer;
@@ -652,7 +656,7 @@
 }
 
 .setting-row-label {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--fg);
 }
