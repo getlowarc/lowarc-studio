@@ -3,7 +3,6 @@
 // plugin could call, not something special-cased for this one; everything shown here arrives as a
 // relayed dev-run-frame/dev-run-ended Tauri event, same broadcast mechanism as lowarc:fileStatus.
 
-const DELETE_SVG = '<svg viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>';
 
 // The full, locally-held breakpoint list: always resent whole on any change (add or remove),
 // matching set_breakpoints' own "replace everything" contract rather than tracking adds/removes
@@ -58,29 +57,39 @@ function breakpointLabel(bp) {
 }
 
 function renderBreakpoints() {
-  breakpointList.querySelectorAll(".breakpoint-item").forEach((el) => el.remove());
+  breakpointList.querySelectorAll(".list-row").forEach((el) => el.remove());
   breakpointEmpty.style.display = breakpoints.length ? "none" : "block";
 
   breakpoints.forEach((bp, index) => {
     const row = document.createElement("div");
-    row.className = "breakpoint-item";
+    // Inset: the list sits inside its own 6px padding, so the row rounds rather than running
+    // edge to edge the way the file tree's does.
+    row.className = "list-row list-row-inset";
 
+    const main = document.createElement("span");
+    main.className = "list-row-main";
     const label = document.createElement("span");
-    label.className = "breakpoint-item-label";
+    label.className = "list-row-label";
     label.textContent = breakpointLabel(bp);
-    row.appendChild(label);
+    // ROW-4: these read "[module] path = value" and run long.
+    label.title = label.textContent;
+    main.appendChild(label);
+    row.appendChild(main);
 
+    const trailing = document.createElement("span");
+    trailing.className = "list-row-trailing";
     const del = document.createElement("button");
     del.type = "button";
     del.className = "btn btn-icon-only btn-ghost-danger btn-xs";
-    del.innerHTML = DELETE_SVG;
+    del.innerHTML = window.lowarcIcon("close");
     del.setAttribute("aria-label", "Remove breakpoint");
     del.addEventListener("click", () => {
       breakpoints.splice(index, 1);
       renderBreakpoints();
       window.lowarc.debug.setBreakpoints(breakpoints);
     });
-    row.appendChild(del);
+    trailing.appendChild(del);
+    row.appendChild(trailing);
 
     breakpointList.appendChild(row);
   });

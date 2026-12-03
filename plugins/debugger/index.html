@@ -5,9 +5,11 @@
 <!-- Proof case for the shared plugin stylesheets (see plugin_assets.rs's SHARED_STYLE_CSS/
      SHARED_PRIMITIVES_CSS): buttons, inputs, and form labels below are the app's own .btn/.input/
      .field classes, not hand-rolled here. Only what's genuinely specific to this plugin (the trace
-     log, the status indicator, the breakpoint list rows, the sidebar layout) stays custom below. -->
+     log, the status indicator, the sidebar layout) stays custom below. The breakpoint list used to
+     be on that list; its rows are the shared .list-row now (ROW-1). -->
 <link rel="stylesheet" href="__lowarc.css" />
 <link rel="stylesheet" href="__lowarc-primitives.css" />
+<script src="__lowarc-ui-icons.js"></script>
 <!-- Last on purpose — its :root overrides win via source order (same specificity as __lowarc.css's
      own default dark :root, so whichever comes later in the cascade wins). Computed server-side
      from whatever theme is actually active, unlike the other two (always the default dark palette). -->
@@ -114,9 +116,10 @@
     color: var(--fg-dim);
   }
   .breakpoint-list { flex: none; padding: 0 6px; }
-  .breakpoint-item { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border-radius: 4px; }
-  .breakpoint-item:hover { background: var(--bg-hover); }
-  .breakpoint-item-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A breakpoint row is the only thing here that isn't clickable -- you remove one with its own
+     button, you don't select it -- so it opts out of .list-row's pointer. Everything else about
+     the row (height, hover, the ellipsis label) comes from the shared component. */
+  .breakpoint-list .list-row { cursor: default; }
   .breakpoint-empty { color: var(--fg-dim); padding: 4px 6px 8px; }
 
   .breakpoint-form { flex: none; border-top: 1px solid var(--border); padding: 8px; display: flex; flex-direction: column; gap: 10px; }
