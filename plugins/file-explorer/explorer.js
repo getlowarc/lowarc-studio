@@ -4,8 +4,6 @@
 // confirmation) is built as inline UI instead: the same reason VS Code's own explorer edits tree
 // rows in place rather than popping a native prompt.
 
-const CHEVRON_SVG = '<svg viewBox="0 0 10 10" fill="none"><path d="M3 1l4 4-4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const FILE_SVG = '<svg viewBox="0 0 16 16" fill="none"><path d="M4 2h5l3 3v9H4V2Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M9 2v3h3" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 
 // Read synchronously off the iframe's own URL fragment, not pushed in later via postMessage: no
 // race between "did the host's push arrive before I started listening" to get wrong.
@@ -139,27 +137,27 @@ function createInlineInput(initialValue, onCommit) {
   return input;
 }
 
-// One wrapper per row, not `depth` separate children of `.row` directly: `.row` uses flex `gap`
+// One wrapper per row, not `depth` separate children of the row directly: a row uses flex `gap`
 // to space out its real children (chevron/icon/name), which would just as happily shove the guide
 // lines apart from each other too and break the illusion of one continuous line per ancestor.
-// Wrapping them keeps `.row`'s gap out of it; the guides pack flush against each other inside.
+// Wrapping them keeps the row's gap out of it; the guides pack flush against each other inside.
 function appendIndentGuides(row, depth) {
   if (depth === 0) return;
   const wrap = document.createElement("span");
-  wrap.className = "indent-guides";
+  wrap.className = "list-row-indent";
   for (let i = 0; i < depth; i++) {
     const guide = document.createElement("span");
-    guide.className = "indent-guide";
+    guide.className = "list-row-indent-guide";
     wrap.appendChild(guide);
   }
   row.appendChild(wrap);
 }
 
 // Files get the real per-language glyph from the vendored Seti set (see window.lowarcIconClass,
-// __lowarc-icons.js) when it is loaded. Falling back to the generic FILE_SVG keeps this plugin
+// __lowarc-icons.js) when it is loaded. Falling back to the sheet's generic file glyph keeps this
 // working even if a build omits the icon assets, rather than leaving a blank icon slot.
 function fileIconHtml(name) {
-  if (typeof window.lowarcIconClass !== "function") return FILE_SVG;
+  if (typeof window.lowarcIconClass !== "function") return window.lowarcIcon("file");
   return `<span class="file-icon ${window.lowarcIconClass(name)}"></span>`;
 }
 
@@ -170,12 +168,12 @@ function fileIconHtml(name) {
 // a sibling folder's chevron would not line up.
 function createRowMarker(isDir, isExpanded, label) {
   const marker = document.createElement("span");
-  marker.className = "row-marker" + (isDir ? " chevron" + (isExpanded ? " expanded" : "") : "");
-  marker.innerHTML = isDir ? CHEVRON_SVG : fileIconHtml(label);
+  marker.className = "list-row-marker" + (isDir ? " is-chevron" + (isExpanded ? " is-open" : "") : "");
+  marker.innerHTML = isDir ? window.lowarcIcon("chevron-right") : fileIconHtml(label);
   return marker;
 }
 
-function appendDiffCounts(row, path) {
+function appendDiffCounts(trailing, path) {
   const counts = diffCounts[path];
   if (!counts || (!counts.added && !counts.removed)) return;
   const wrap = document.createElement("span");
@@ -192,17 +190,20 @@ function appendDiffCounts(row, path) {
     removed.textContent = lowarcFormatCompact(counts.removed);
     wrap.appendChild(removed);
   }
-  row.appendChild(wrap);
+  trailing.appendChild(wrap);
 }
 
 function createRow({ path, label, isDir, depth }) {
   const row = document.createElement("div");
-  row.className = "row" + (path === selectedPath ? " selected" : "");
+  // is-selected, not selected: STA-4 wants the prefix.
+  row.className = "list-row" + (path === selectedPath ? " is-selected" : "");
   appendIndentGuides(row, depth);
   row.appendChild(createRowMarker(isDir, expandedDirs.has(path), label));
 
+  const main = document.createElement("span");
+  main.className = "list-row-main";
   const nameEl = document.createElement("span");
-  nameEl.className = "row-name";
+  nameEl.className = "list-row-label";
 
   if (renamingPath === path) {
     const input = createInlineInput(baseName(path), (value) => {
@@ -219,24 +220,33 @@ function createRow({ path, label, isDir, depth }) {
     nameEl.textContent = label;
     nameEl.title = path;
   }
-  row.appendChild(nameEl);
+  main.appendChild(nameEl);
+  row.appendChild(main);
 
-  // Right-side status dot, mirroring the tab bar's own status colors: errors take priority over
-  // a plain unsaved edit, since a file can be both at once and "it doesn't even parse" is the
-  // more urgent fact. Only ever shown for files, never folders (fileStatus is keyed by open file
-  // paths, which folders never are), and not while the row is showing a rename input in its place.
+  // One trailing slot holding both of the things that used to right-align themselves with their
+  // own margin-left: auto. The status dot comes first so a file that is both dirty and changed
+  // reads dot-then-counts rather than depending on which got appended first.
+  const trailing = document.createElement("span");
+  trailing.className = "list-row-trailing";
+
+  // Status dot, mirroring the tab bar's own status colors: errors take priority over a plain
+  // unsaved edit, since a file can be both at once and "it doesn't even parse" is the more urgent
+  // fact. Only ever shown for files, never folders (fileStatus is keyed by open file paths, which
+  // folders never are), and not while the row is showing a rename input in its place.
   if (!isDir && renamingPath !== path) {
     const info = fileStatus[path];
     if (info && (info.hasErrors || info.dirty)) {
       const dot = document.createElement("span");
-      dot.className = "row-status-dot " + (info.hasErrors ? "status-error" : "status-dirty");
-      row.appendChild(dot);
+      dot.className = "list-row-status " + (info.hasErrors ? "is-error" : "is-dirty");
+      trailing.appendChild(dot);
     }
   }
 
   // Draft Tool decoration: only while a Draft is actually open, and only for a file that's
   // genuinely changed since it opened (diffCounts is empty for anything untouched).
-  if (!isDir && draftId) appendDiffCounts(row, path);
+  if (!isDir && draftId) appendDiffCounts(trailing, path);
+
+  if (trailing.childNodes.length) row.appendChild(trailing);
 
   row.addEventListener("click", () => onRowClick(path, isDir));
   row.addEventListener("contextmenu", (e) => {
@@ -256,12 +266,12 @@ function createRow({ path, label, isDir, depth }) {
   if (isDir) {
     row.addEventListener("dragover", (e) => {
       e.preventDefault();
-      row.classList.add("drop-target");
+      row.classList.add("is-drop-target");
     });
-    row.addEventListener("dragleave", () => row.classList.remove("drop-target"));
+    row.addEventListener("dragleave", () => row.classList.remove("is-drop-target"));
     row.addEventListener("drop", async (e) => {
       e.preventDefault();
-      row.classList.remove("drop-target");
+      row.classList.remove("is-drop-target");
       const sourcePath = e.dataTransfer.getData("text/plain");
       if (!sourcePath || sourcePath === path) return;
       await moveInto(sourcePath, path);
@@ -273,7 +283,7 @@ function createRow({ path, label, isDir, depth }) {
 
 function createInlineCreateRow(dir, isDir, depth) {
   const row = document.createElement("div");
-  row.className = "row";
+  row.className = "list-row";
   appendIndentGuides(row, depth);
 
   // Nothing's been typed yet to pick an extension-specific glyph from: this always shows the
@@ -281,19 +291,22 @@ function createInlineCreateRow(dir, isDir, depth) {
   // row (createRow, above) with the committed name. A pending folder's chevron is non-functional
   // (nothing to expand yet) but shown anyway, matching createRow's marker for visual consistency.
   const marker = document.createElement("span");
-  marker.className = "row-marker" + (isDir ? " chevron" : "");
-  marker.innerHTML = isDir ? CHEVRON_SVG : FILE_SVG;
+  marker.className = "list-row-marker" + (isDir ? " is-chevron" : "");
+  marker.innerHTML = window.lowarcIcon(isDir ? "chevron-right" : "file");
   row.appendChild(marker);
 
+  const main = document.createElement("span");
+  main.className = "list-row-main";
   const nameEl = document.createElement("span");
-  nameEl.className = "row-name";
+  nameEl.className = "list-row-label";
   const input = createInlineInput("", (value) => {
     pendingCreate = null;
     if (value) commitCreate(dir, isDir, value);
     else renderTree();
   });
   nameEl.appendChild(input);
-  row.appendChild(nameEl);
+  main.appendChild(nameEl);
+  row.appendChild(main);
   queueMicrotask(() => input.focus());
 
   return row;

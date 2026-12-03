@@ -873,8 +873,11 @@
   flex: none;
   align-self: stretch;
   /* Pulls the marker toward the last guide rather than moving the guide, which would break the
-     alignment every other row at this depth depends on. */
-  margin-right: -9px;
+     alignment every other row at this depth depends on. The number is not free: the marker's box
+     has to start exactly on the last guide line, which puts it at -7 minus the row's gap. At the
+     6px gap .list-row uses, that is -13. It was -9 here, which is the right answer for a 2px gap
+     and was carried over from the tree this component was read from before the gap was settled. */
+  margin-right: -13px;
 }
 
 .list-row-indent-guide {
