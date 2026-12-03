@@ -315,7 +315,7 @@
 
           const removeBtn = document.createElement("button");
           removeBtn.type = "button";
-          removeBtn.className = "btn btn-xs btn-danger btn-icon-only";
+          removeBtn.className = "btn btn-sm btn-danger btn-icon-only";
           removeBtn.dataset.tooltip = `Remove this ${config.nounSingular.toLowerCase()}`;
           removeBtn.innerHTML = DELETE_SVG;
           removeBtn.addEventListener("click", () => removeItem(item));

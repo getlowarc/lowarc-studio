@@ -80,7 +80,7 @@ function renderBreakpoints() {
     trailing.className = "list-row-trailing";
     const del = document.createElement("button");
     del.type = "button";
-    del.className = "btn btn-icon-only btn-ghost-danger btn-xs";
+    del.className = "btn btn-icon-only btn-ghost btn-danger btn-sm";
     del.innerHTML = window.lowarcIcon("close");
     del.setAttribute("aria-label", "Remove breakpoint");
     del.addEventListener("click", () => {

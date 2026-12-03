@@ -96,7 +96,7 @@
           if (closeable) {
             const close = document.createElement("button");
             close.type = "button";
-            close.className = "btn btn-icon-only btn-xs btn-ghost-danger file-tab-close";
+            close.className = "btn btn-icon-only btn-sm btn-ghost btn-danger file-tab-close";
             close.setAttribute("aria-label", `Close ${contribution.label}`);
             // Visually hidden except on hover/active (see .file-tab-close in editor.html's CSS):
             // out of the Tab order entirely rather than a focusable target a keyboard user could

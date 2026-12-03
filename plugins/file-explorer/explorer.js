@@ -586,7 +586,7 @@ function beginDelete(path) {
   actions.className = "banner-actions";
   const cancel = document.createElement("button");
   cancel.type = "button";
-  cancel.className = "btn btn-ghost btn-xs";
+  cancel.className = "btn btn-ghost btn-sm";
   cancel.textContent = "Cancel";
   cancel.addEventListener("click", () => {
     pendingDelete = null;
@@ -594,7 +594,7 @@ function beginDelete(path) {
   });
   const confirm = document.createElement("button");
   confirm.type = "button";
-  confirm.className = "btn btn-danger btn-xs";
+  confirm.className = "btn btn-danger btn-sm";
   confirm.textContent = "Delete";
   confirm.addEventListener("click", () => {
     pendingDelete = null;

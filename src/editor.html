@@ -169,10 +169,10 @@
       }
 
       /* Every current .menu-bar-icon is a "change the IDE's own layout" control (split/console/
-         inspector toggles): info-blue on hover, same semantic the console header's .btn-ghost-info
+         inspector toggles): info-blue on hover, same semantic the console header's .btn-ghost btn-info
          buttons use. .is-active (currently toggled open) reuses the app's one accent color for
-         "this is on" everywhere else, deliberately not the hover color. See the .btn-ghost-*
-         primitives in primitives.css for the fuller reasoning. */
+         "this is on" everywhere else, deliberately not the hover color. See the
+         .btn-ghost.btn-<intent> primitives in primitives-shared.css for the fuller reasoning. */
       .menu-bar-icon:hover {
         background: var(--bg-hover);
         color: var(--info);
@@ -1162,7 +1162,7 @@
       <div class="side-panel right-panel">
         <div class="side-panel-header">
           <h2>Inspector</h2>
-          <button type="button" class="btn btn-icon-only btn-xs btn-ghost-danger" id="right-panel-close" data-tooltip="Close" aria-label="Close panel">
+          <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-danger" id="right-panel-close" data-tooltip="Close" aria-label="Close panel">
             <svg viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
           </button>
         </div>
@@ -1184,13 +1184,13 @@
                shell" are two different actions, not one dropdown-with-a-default, since the common
                case (default shell) should be a single click, not open-menu-then-pick. -->
           <div class="console-session-controls" id="console-session-controls" style="display: none">
-            <button type="button" class="btn btn-icon-only btn-xs btn-ghost-confirm" id="console-new-session" data-tooltip="New Terminal" aria-label="New Terminal">
+            <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-confirm" id="console-new-session" data-tooltip="New Terminal" aria-label="New Terminal">
               <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
             </button>
             <!-- Renders through .floating-menu (see openMenuFromTrigger): the console sits at the
                  bottom of the window, another edge that used to need a bespoke "open upward"
                  override; the overlay clamps automatically instead. -->
-            <button type="button" class="btn btn-icon-only btn-xs btn-ghost-warning" id="console-session-menu-trigger" data-tooltip="New Terminal With…" aria-label="New Terminal With…" aria-haspopup="true" aria-expanded="false">
+            <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-warning" id="console-session-menu-trigger" data-tooltip="New Terminal With…" aria-label="New Terminal With…" aria-haspopup="true" aria-expanded="false">
               <svg viewBox="0 0 16 16" fill="none"><circle cx="3.2" cy="8" r="1.2" fill="currentColor" /><circle cx="8" cy="8" r="1.2" fill="currentColor" /><circle cx="12.8" cy="8" r="1.2" fill="currentColor" /></svg>
             </button>
           </div>
@@ -1200,17 +1200,17 @@
                Terminal is a live shell, not a log, so clearing doesn't apply there at all): this
                is specifically for the one console tab with no plugin/UI of its own to put a Clear
                control in. -->
-          <button type="button" class="btn btn-icon-only btn-xs btn-ghost-warning" id="console-clear-run" data-tooltip="Clear" aria-label="Clear" style="display: none">
+          <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-warning" id="console-clear-run" data-tooltip="Clear" aria-label="Clear" style="display: none">
             <svg viewBox="0 0 16 16" fill="none"><path d="M3 5h10M6.5 5V3.5a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1V5M4.5 5l.5 8a1 1 0 0 0 1 .9h4a1 1 0 0 0 1-.9l.5-8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </button>
 
           <div class="console-header-divider"></div>
 
           <!-- Permanent, like Close: not scoped to any one console tab. -->
-          <button type="button" class="btn btn-icon-only btn-xs btn-ghost-info" id="console-expand" data-tooltip="Maximize Console" aria-label="Maximize console">
+          <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-info" id="console-expand" data-tooltip="Maximize Console" aria-label="Maximize console">
             <svg viewBox="0 0 16 16" fill="none"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </button>
-          <button type="button" class="btn btn-icon-only btn-xs btn-ghost-danger" id="console-close" data-tooltip="Close" aria-label="Close console">
+          <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-danger" id="console-close" data-tooltip="Close" aria-label="Close console">
             <svg viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
           </button>
         </div>

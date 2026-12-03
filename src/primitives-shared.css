@@ -26,9 +26,13 @@
    not this file. */
 
 /* ---------- Buttons ---------- */
-/* One shape per size (.btn-xs/sm/md/lg/xl), one color scheme per type (.btn-main/sub/outline/
-   ghost/danger/confirm/warning, plus the ghost-tint family below). A button always gets exactly
-   one of each. .btn-md is the standard size. */
+/* Three sizes (.btn-sm/md/lg, BUT-5), one tier (.btn-main/sub/outline/ghost) and at most one
+   intent (.btn-danger/confirm/warning/info, BUT-2). Tier and intent are separate classes that
+   compose: a destructive action in a dense row is "btn btn-ghost btn-danger", never a compound
+   .btn-ghost-danger. .btn-md is the standard size.
+     An intent on its own, with no tier, is a filled button in that color. That is what the old
+   .btn-danger/.btn-confirm/.btn-warning were, and it is still how most of this app's destructive
+   and confirming buttons are written. */
 
 .btn {
   display: inline-flex;
@@ -63,10 +67,6 @@
   padding: 0;
   flex: none;
 }
-.btn-icon-only.btn-xs {
-  width: 22px;
-  height: 22px;
-}
 .btn-icon-only.btn-sm {
   width: 28px;
   height: 28px;
@@ -78,14 +78,6 @@
 .btn-icon-only.btn-lg {
   width: 44px;
   height: 44px;
-}
-.btn-icon-only.btn-xl {
-  width: 52px;
-  height: 52px;
-}
-.btn-icon-only.btn-xs svg {
-  width: 12px;
-  height: 12px;
 }
 .btn-icon-only.btn-sm svg {
   width: 14px;
@@ -99,40 +91,25 @@
   width: 18px;
   height: 18px;
 }
-.btn-icon-only.btn-xl svg {
-  width: 20px;
-  height: 20px;
-}
 
-/* Below .btn-sm on the size ladder: for dense chrome rows (a panel header, a tab's own close
-   control) where even .btn-sm's 28px reads as too heavy sitting among several other icons at once. */
-.btn-xs {
-  padding: 2px 8px;
-  font-size: 11px;
-  border-radius: 3px;
-}
-
+/* BUT-5. There used to be five rungs; .btn-xs existed because .btn-sm's 28px icon box read as
+   heavy in a dense chrome row, and .btn-xl existed for nothing outside the gallery page. Three
+   sizes is the rule, so the dense rows take .btn-sm and wear the 6px. */
 .btn-sm {
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: 11px;
   border-radius: 4px;
 }
 
 .btn-md {
   padding: 8px 14px;
-  font-size: 14px;
-  border-radius: 6px;
+  font-size: 12px;
+  border-radius: 4px;
 }
 
 .btn-lg {
   padding: 10px 18px;
-  font-size: 15px;
-  border-radius: 7px;
-}
-
-.btn-xl {
-  padding: 14px 24px;
-  font-size: 17px;
+  font-size: 14px;
   border-radius: 8px;
 }
 
@@ -237,54 +214,63 @@
   filter: none;
 }
 
-/* Ghost-shaped, but the color signals consequence only on hover rather than as a permanent fill:
-   for a dense row of always-visible icon buttons (a panel header, the console header, a file tab)
-   where every icon being solid-red/green/yellow/blue all the time would be loud, but the row still
-   needs "close reads red, adding reads green, opening a menu reads yellow, changing the IDE's own
-   layout reads blue" to actually be consistent instead of every icon defaulting to the same color
-   regardless of what it does. Transparent at rest, identical to .btn-ghost; only the hover color
-   differs per type. Pick exactly one, same as any other .btn type. */
-.btn-ghost-danger,
-.btn-ghost-confirm,
-.btn-ghost-warning,
-.btn-ghost-info {
+/* An intent on a ghost tier: the color signals consequence only on hover rather than as a
+   permanent fill. For a dense row of always-visible icon buttons (a panel header, the console
+   header, a file tab), every icon being solid red/green/yellow/blue all the time would be loud,
+   but the row still needs "close reads red, adding reads green, opening a menu reads yellow,
+   changing the IDE's own layout reads blue" to be consistent rather than every icon defaulting to
+   the same color regardless of what it does.
+     These are two classes rather than the four compound .btn-ghost-danger-style names they
+   replace, which is BUT-2. They win over the filled .btn-danger and friends below on specificity
+   (two classes to one), not on source order, so the order of this block does not matter.
+     Transparent at rest, identical to a plain .btn-ghost; only the hover color differs. */
+.btn-ghost.btn-danger,
+.btn-ghost.btn-confirm,
+.btn-ghost.btn-warning,
+.btn-ghost.btn-info {
   background: transparent;
   border-color: transparent;
   color: var(--fg-dim);
 }
-.btn-ghost-danger:hover:not(:disabled) {
+.btn-ghost.btn-danger:hover:not(:disabled) {
   background: var(--bg-hover);
   color: var(--danger);
 }
-.btn-ghost-confirm:hover:not(:disabled) {
+.btn-ghost.btn-confirm:hover:not(:disabled) {
   background: var(--bg-hover);
   color: var(--success);
 }
-.btn-ghost-warning:hover:not(:disabled) {
+.btn-ghost.btn-warning:hover:not(:disabled) {
   background: var(--bg-hover);
   color: var(--yellow);
 }
-.btn-ghost-info:hover:not(:disabled) {
+.btn-ghost.btn-info:hover:not(:disabled) {
   background: var(--bg-hover);
   color: var(--info);
 }
-.btn-ghost-danger:active:not(:disabled),
-.btn-ghost-confirm:active:not(:disabled),
-.btn-ghost-warning:active:not(:disabled),
-.btn-ghost-info:active:not(:disabled) {
+.btn-ghost.btn-danger:active:not(:disabled),
+.btn-ghost.btn-confirm:active:not(:disabled),
+.btn-ghost.btn-warning:active:not(:disabled),
+.btn-ghost.btn-info:active:not(:disabled) {
   background: var(--border);
 }
 /* The "currently toggled on" look (e.g. the console's maximize button while maximized): reuses
    the app's one accent color for "this is active" everywhere else (the rail's selected item, a
    file tab's active underline), deliberately NOT the hover-tint color, since "active" and "what
    this button does on hover" are two different signals. */
-.btn-ghost-danger.is-active,
-.btn-ghost-confirm.is-active,
-.btn-ghost-warning.is-active,
-.btn-ghost-info.is-active {
+.btn-ghost.btn-danger.is-active,
+.btn-ghost.btn-confirm.is-active,
+.btn-ghost.btn-warning.is-active,
+.btn-ghost.btn-info.is-active {
   background: var(--cyan-dim);
   color: var(--cyan);
 }
+
+/* btn-info has no filled form. BUT-2 lists it as an intent and the ghost pairing above is the
+   only one anything uses; a filled version would need an --info-ink token to sit on #4d9fff with
+   enough contrast, and inventing one for zero call sites is how an unused style with a quiet
+   accessibility problem gets into a design system. Add the token first if a filled one is ever
+   wanted. */
 
 /* ---------- Focus ---------- */
 

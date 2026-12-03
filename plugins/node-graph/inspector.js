@@ -48,7 +48,7 @@ function renderFiles() {
     pathEl.dataset.tooltip = path;
     const removeBtn = document.createElement("button");
     removeBtn.type = "button";
-    removeBtn.className = "btn btn-icon-only btn-ghost-danger btn-xs";
+    removeBtn.className = "btn btn-icon-only btn-ghost btn-danger btn-sm";
     removeBtn.setAttribute("aria-label", `Remove ${path}`);
     removeBtn.innerHTML = '<svg viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>';
     removeBtn.addEventListener("click", () => {
