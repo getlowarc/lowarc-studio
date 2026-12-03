@@ -52,3 +52,9 @@ Thumbs.db
 .vscode/
 
 *.log
+
+# The UI rulebook conversion guide. Working notes for bringing existing code onto
+# docs/ui-rulebook.md, deleted once that is done, and deliberately not published: it is a
+# worklist, not documentation. Lives here rather than outside the repo so conversion agents
+# find it next to the code it describes.
+/ui-conversion-guide.md

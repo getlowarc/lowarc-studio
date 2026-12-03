@@ -1,0 +1,562 @@
+# LowArc Studio UI rulebook
+
+**Version 1.0**, locked 2026-12-03. Revision log at the bottom.
+
+How the number moves:
+
+- **Major** - a rule changed meaning, was removed, or a kind's one-way-per-job answer changed. Code
+  written against the old version may now be wrong.
+- **Minor** - rules or a whole kind added. Nothing already written becomes wrong.
+- **Patch** - wording, examples, corrected file paths.
+
+Rule numbers never change and are never reused. A retired rule keeps its number and is marked
+retired, so `ROW-3` in a comment or a review means the same thing a year from now.
+
+---
+
+One way to do each job. When you need a button, a row, an empty state or a confirmation, there is
+exactly one answer here, and this is where you look it up rather than copying whatever the nearest
+panel happens to do.
+
+This file is about how to write new UI. It does not describe what the code currently does, or what it
+used to do. Migrating existing code onto these rules is `ui-conversion-guide.md`, which gets deleted
+when that work is finished.
+
+Rules marked **[auto]** are machine-checkable. The checker is a separate deliverable; until it
+exists, they are checked by hand like the rest.
+
+---
+
+## Where things live
+
+Three facts about this codebase shape every rule below.
+
+| File | Reaches | Colour literals |
+|---|---|---|
+| `src/style.css` | host pages, and plugins as `__lowarc.css` | allowed |
+| `src/theme.js` | host pages | allowed |
+| `src/primitives-shared.css` | host pages **and every plugin iframe** | allowed |
+| `src/primitives.css` | host pages only | no |
+| `plugins/*/index.html` | that plugin only | no |
+
+The shared files reach plugins because `src-tauri/src/plugin_assets.rs` `include_str!`s them and
+serves them at virtual paths (`SHARED_STYLE_CSS`, `SHARED_PRIMITIVES_CSS`, and the same pattern for
+`dropdown-shared.js` and `format-shared.js`). Shared JS follows that pattern; there is no other way
+to get code into a plugin.
+
+A plugin iframe is sandboxed with `allow-scripts` and no `allow-same-origin`, so it reports an opaque
+origin. Its CSP is `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline';
+img-src 'self' data:; font-src 'self' data:; media-src 'self' data:; worker-src 'self' blob:;
+connect-src 'none'`.
+
+**Build consequence.** `tauri.conf.json` sets `frontendDist: "../src"`, so `src/` is compiled into
+the binary and a change there needs `cargo build` before you can see it. `plugins/` is read from disk
+at runtime and needs no rebuild. This is the most common cause of "my CSS change did nothing."
+
+---
+
+## GRD - Ground rules
+
+**GRD-1.** One way per job. If this file names a component for what you are building, use it. If it
+does not, the job is new, and adding it here comes before writing it.
+
+**GRD-2.** Shared before local. Before writing any CSS, check `primitives-shared.css`, then
+`primitives.css`.
+
+**GRD-3.** Extend by scoping, not by copying. To change a shared component in one place, write a
+scoped descendant rule and a comment saying why. `src/editor.html:358` is the model: it overrides
+`.sidebar-tab` for the icon-only rail and the comment explains that a rail icon has nothing else in
+the row to anchor to. Never redefine the base class.
+
+**GRD-4.** A new shared component needs a second caller. One surface wanting something is a scoped
+override. Two surfaces wanting it is a component.
+
+**GRD-5.** Retire as you add. A new variant of an existing kind means an old one goes. Say which in
+the PR.
+
+**GRD-6.** No emoji, in the UI, in code, or in comments. Icons are SVG.
+
+**GRD-7.** Nothing is reachable by hover alone. A control that appears on hover is also reachable by
+keyboard and visible when its row is selected.
+
+---
+
+## COL - Colour
+
+**COL-1. [auto]** Colour comes from `var(--token)`. No hex, `rgb()`, `rgba()`, `hsl()` or named
+colour outside the three files permitted above.
+
+**COL-2.** A literal is allowed as a *fallback behind a token*, never alone. Monaco's theming API
+takes hex rather than CSS variables, so `token("--bg", "#1e1e1e")` is correct and a bare `#1e1e1e`
+is not.
+
+**COL-3.** A colour that has no token gets one. Do not reach for `rgba()` because the shadow you want
+is not in the palette.
+
+**COL-4.** Status colour means status. `--danger`, `--yellow` and `--confirm` carry meaning. A
+progress indicator travelling red to green is reporting "how far along", not "what state", and is the
+one exception.
+
+---
+
+## TYP - Type
+
+**TYP-1. [auto]** Four sizes, and no others.
+
+| Size | Use |
+|---|---|
+| `11px` | Dense labels, row metadata, small controls |
+| `12px` | Default UI text |
+| `14px` | Emphasis, section headings, primary controls |
+| `20px` | Display: page titles and the welcome screen only |
+
+**TYP-2.** Weight carries emphasis before size does. Reach for a heavier weight at the same size
+before stepping up.
+
+**TYP-3.** One family, set once in `style.css`. Code surfaces use the mono family. Nothing else
+declares a `font-family`.
+
+---
+
+## SHP - Shape and spacing
+
+**SHP-1. [auto]** Two radii: `4px` for most things, `8px` for large surfaces (popups, panels,
+`btn-lg`).
+
+**SHP-2. [auto]** `50%` is allowed for a circle, and only where the element is square.
+
+**SHP-3. [auto]** **No pills.** `999px`, `9999px`, or any radius large enough to fully round a side
+is banned. A fully rounded element reads as decoration from somewhere else, and this is an IDE.
+
+**SHP-4.** A one-sided radius (`0 4px 4px 0`) is allowed where an element meets an edge. Use `4px` or
+`8px` for the rounded corners.
+
+**SHP-5.** Spacing is a multiple of `2px`, in practice `2`, `4`, `6`, `8`, `10`, `14`. Do not invent
+`5px`.
+
+---
+
+## BUT - Buttons
+
+**BUT-1.** Every button is `<button type="button">` with `class="btn"` plus one tier. An `<a>` is
+never styled as a button. A `<div>` is never clickable.
+
+**BUT-2.** Tier and intent are separate classes and they compose.
+
+Tiers, exactly one per button:
+
+| Tier | Use |
+|---|---|
+| `btn-main` | The one primary action on a surface. Cyan fill. |
+| `btn-sub` | A second action of equal weight. Cyan-dark fill. |
+| `btn-outline` | Secondary actions. |
+| `btn-ghost` | Toolbar and row affordances, and anything in a dense strip. |
+
+Intents, at most one: `btn-danger`, `btn-confirm`, `btn-warning`, `btn-info`.
+
+Write `class="btn btn-ghost btn-danger"`. Never a compound name like `btn-ghost-danger`.
+
+**BUT-3.** One `btn-main` per surface. If two actions both feel primary, one is `btn-sub` or
+`btn-outline`.
+
+**BUT-4.** `btn-icon-only` is a shape modifier and composes with any tier and intent. An icon-only
+button carries an `aria-label` and a tooltip.
+
+**BUT-5. [auto]** Three sizes.
+
+| Size | Padding | Type | Radius |
+|---|---|---|---|
+| `btn-sm` | 4px 10px | 11px | 4px |
+| `btn-md` | 8px 14px | 12px | 4px |
+| `btn-lg` | 10px 18px | 14px | 8px |
+
+**BUT-6.** A destructive action is `btn-danger` and names what it destroys. "Delete" is not a label.
+"Delete Module" is.
+
+---
+
+## ROW - Rows and lists
+
+Nearly every surface in this app is a list. This is the section that matters most.
+
+**ROW-1.** One shared row component, in `primitives-shared.css` so plugins get it. Every list uses
+it: the file tree, the plugin manager, settings, breakpoints, terminal sessions, recents, node-graph
+socket lists, the media list.
+
+**ROW-2.** A row is one element with a label, optional metadata, optional trailing controls. Nesting
+a row inside a row expresses tree indentation. It does not express a two-line row.
+
+**ROW-3.** Row height is uniform within a list. A row that grows when selected makes a list jump.
+
+**ROW-4.** Labels truncate with an ellipsis and carry a tooltip with the full text. Panels resize down
+to a narrow floor (PAN-3), so assume the label does not fit.
+
+**ROW-5.** Trailing controls are `btn btn-ghost btn-icon-only btn-sm`, visible when the row is
+selected or focused, never on hover alone (GRD-7).
+
+**ROW-6.** Selection is `is-selected` (STA-1), never a background colour written into the row's own
+rule.
+
+**ROW-7.** An empty list shows the empty state (EMP-1), never a zero-height container.
+
+**ROW-8.** Reserved for tables. A real table is allowed, and the CSS for one does not exist yet.
+Writing it means writing this rule first: the column, header, alignment and truncation rules go here
+before any `<table>` goes in the app. Until then, tabular data is a list of rows.
+
+---
+
+## FLD - Fields and inputs
+
+**FLD-1.** A labelled control is `field` + `field-label` + the control + optional `field-hint`, from
+`primitives-shared.css`.
+
+**FLD-2.** One `numeric-input`, from `primitives-shared.css`.
+
+**FLD-3.** A native `<select>` is not used. The `dropdown` + `dropdown-option` component is the
+single-select control, because a native select cannot be themed consistently across platforms.
+
+**FLD-4.** A checkbox is `checkbox-row` + `checkbox-box`. Clicking the label toggles it.
+
+**FLD-5.** Validation state is shown on the field, with text saying what is wrong. Never colour
+alone.
+
+---
+
+## POP - Popups
+
+**POP-1.** One popup system. `showPopup()` from a host page, `window.lowarc.openPopup()` from a
+plugin. Never build an overlay, a backdrop or a modal by hand.
+
+**POP-2.** A popup has a header with a title and a close button, a body, and an actions row at the
+bottom with the primary action rightmost.
+
+**POP-3.** Escape closes it. Clicking the backdrop closes it (KEY-2).
+
+**POP-4.** **A confirmation is a popup.** Anything that asks the user to approve or cancel an action
+goes here, including destructive confirmations and anything a plugin needs to ask. There is no
+in-panel confirm and no inline confirmation bar.
+
+**POP-5. [auto]** `alert()`, `confirm()` and `prompt()` are never called. A sandboxed plugin iframe
+does not have them anyway.
+
+---
+
+## MEN - Menus
+
+**MEN-1.** Three menu systems, doing three different jobs.
+
+| System | Job |
+|---|---|
+| `menu-bar` + `menu-bar-item` | The window's File / Edit / View / Run / Help bar. |
+| `#floating-menu-list` + `menu-dropdown-item` | Context, overflow and command menus. One element in the document, positioned by `src/editor/menus.js`; plugins reach it through `window.lowarc.showMenu()`. |
+| `dropdown` + `dropdown-option` | The single-select control (FLD-3). |
+
+**MEN-2.** A command menu fires an action. A dropdown shows a current value and changes it. Neither
+does the other's job.
+
+**MEN-3.** There is one floating menu element, reused. Do not create per-menu DOM.
+
+**MEN-4.** Menu items are a label, an optional check mark, and an optional shortcut. No icons, no
+descriptions, no two-line items.
+
+**MEN-5.** A destructive menu item is last in its group, after a divider.
+
+---
+
+## TOA - Toasts
+
+**TOA-1.** Everything the app needs to tell the user is a toast. Something happened, something
+failed, something finished: toast. There are no banners, no notice strips, and no inline status text
+in a panel.
+
+**TOA-2.** There is one toast system with two doors, because a plugin cannot call a function in the
+host page:
+
+- Host pages call `showToast()` (`src/primitives.js`).
+- Plugins call `window.lowarc.notify(variant, message)`, which posts to the host, which calls
+  `showToast()`.
+
+One implementation, one notification list. Never build a second path.
+
+**TOA-3.** Every toast is also a notification, by design: `showToast()` pushes to the notification
+list unconditionally, so something that happened while the user was looking elsewhere is still
+findable. Do not bypass it.
+
+**TOA-4.** `showToast()` returns a `dismiss()` handle. A toast reporting an operation in flight uses
+it to close itself when the operation finishes.
+
+**TOA-5.** **An error is a toast, and it says what happened and what to do.** "Could not read
+module.json: line 4, column 12" beats "Invalid manifest". Specifically: an error never appears as red
+text inside a panel, next to a field, or in a row. It goes to a toast, where it can be read and
+dismissed, and where it does not reflow the thing the user was looking at.
+
+**TOA-6.** Severity is a class on the component, never a colour written inline.
+
+---
+
+## TAB - Tabs
+
+**TAB-1.** Three tab controls, genuinely different.
+
+| Control | Job |
+|---|---|
+| `tab` | Section tabs: console sections, detail panes, manager pages. One padding, `8px 2px`. No dense variant. |
+| `tab-bar` | Editor file tabs. Closeable, dirty mark, draggable. |
+| `sidebar-tab` | Rail and manager navigation. |
+
+**TAB-2.** The current tab is `is-active` (STA-2).
+
+**TAB-3.** `tab-panel` is show/hide plumbing, not a tab. It carries no visual treatment.
+
+---
+
+## PAN - Panels and toolbars
+
+**PAN-1.** One `.toolbar`, in `primitives-shared.css`:
+`display:flex; align-items:center; gap:6px; padding:6px 10px; border-bottom:1px solid var(--border); flex:none`.
+Every panel needing a control strip across its top uses it.
+
+**PAN-2.** An inline icon group inside a header row is not a toolbar and does not use that name.
+
+**PAN-3.** Panels are resizable, and their floor is **a user setting**, defaulting to 160px. The user
+can lower it, so there is no width you may assume. Design for the panel being narrower than anything
+you would choose, and never read the default as a target. Nothing inside a panel has a hard-coded
+width at or above 100px without a comment saying why it cannot shrink.
+
+**PAN-4.** One divider system: `divider`, `divider-col`, `divider-row`. To reuse a divider's hit
+region without its positioning, add a second class rather than duplicating the rule;
+`src/editor.html:501` is the model.
+
+**PAN-5.** A panel's own chrome is 11px or 12px type (TYP-1). A panel is not a page and does not get
+display type.
+
+---
+
+## EMP - Empty and loading states
+
+**EMP-1.** A collection with nothing in it says exactly **"Nothing to display"**. No per-surface
+wording, no variations.
+
+**EMP-2.** A surface that is empty because the user has not opened anything yet is a *different*
+state and keeps its call to action. "No file open" is correct, because the panel knows the next step
+and the user may not. Use this only where there is a genuine next step.
+
+**EMP-3.** A failure is neither of the above. It is a toast (TOA-5).
+
+**EMP-4.** A spinner is for an indeterminate wait and appears immediately. No delay threshold: a
+spinner that sometimes flashes is better than a UI that sometimes looks frozen. Its animation stops
+when it is not visible.
+
+**EMP-5.** A skeleton is for content whose row shape is known before the data arrives: a file tree, a
+plugin list, a marketplace page. It matches the real row height so nothing jumps when data lands.
+
+**EMP-6.** `.progress` covers the determinate case, where the fraction is known. Use it rather than a
+spinner whenever you can count.
+
+---
+
+## ICO - Icons
+
+**ICO-1.** Icons are SVG with `currentColor`. Never a font glyph, never an emoji, never an image file
+for a UI icon.
+
+**ICO-2.** **Every icon comes from the icon sheet**, `src/icons-shared.js`, which holds the path data
+for all of them in one place. It reaches plugins the same way `dropdown-shared.js` and
+`format-shared.js` do: `include_str!`'d by `src-tauri/src/plugin_assets.rs` and served at a virtual
+path. An SVG sprite file is not an option, because `<use href="icons.svg#name">` is blocked by the
+plugin CSP's `default-src 'none'`.
+
+**ICO-3.** A new icon goes in the sheet first, named, and is used from there. Never paste path data
+into a panel.
+
+**ICO-4.** One `.chevron`, one `.file-icon`, both in `primitives-shared.css`.
+
+**ICO-5.** 16px viewBox, sized by CSS.
+
+**ICO-6.** An icon-only control has an `aria-label` and a tooltip (BUT-4).
+
+---
+
+## STA - State marks
+
+**STA-1.** `is-selected` means the user picked this.
+
+**STA-2.** `is-active` means this is the current or focused one.
+
+The distinction is real: a file tree row stays `is-selected` while focus moves to the editor, and the
+editor's tab is `is-active`. A row can be both.
+
+**STA-3.** `is-open` means a panel or disclosure is open.
+
+**STA-4. [auto]** Every state class carries the `is-` or `has-` prefix. A bare `selected` is wrong.
+
+**STA-5.** State is a class, never an inline style and never the `hidden` attribute. Visibility is
+`is-visible` against a base rule of `display: none`.
+
+**STA-6.** **A status indicator is a dot or a word, never both.** A coloured dot next to a word that
+says the same thing is the same information twice. Use a dot where there is no room for a word, such
+as a tree row at 160px. Use a word where there is room. Do not pair them.
+
+---
+
+## KEY - Keyboard
+
+**KEY-1.** Every action reachable by mouse is reachable by keyboard.
+
+**KEY-2.** Escape dismisses the topmost dismissable surface, in this order: floating menu, then
+popup, then a panel's own transient state. A surface that can be opened handles Escape.
+
+**KEY-3.** Tab order follows reading order. No positive `tabindex`.
+
+**KEY-4.** Focus is always visible. Never remove an outline without replacing it.
+
+**KEY-5.** A command belongs in the command palette as well as its menu or button.
+
+---
+
+## WRD - Words
+
+**WRD-1. Labels are Title Case. Sentences are sentence case.**
+
+The line is label versus statement. A label names a thing or an action; a statement says something
+about the world.
+
+**Title Case** - buttons, menu items, tab labels, panel titles, popup titles, field labels, settings
+names, column headers:
+
+> Delete Module, Open Folder, Save All, Run Configuration, New File
+
+Capitalise every word except articles (*a*, *an*, *the*), coordinating conjunctions (*and*, *but*,
+*or*, *nor*), and short prepositions (*in*, *on*, *at*, *to*, *of*, *for*, *by*, *with*) - unless the
+word is first or last.
+
+> Save As, Open in New Tab, Export to Folder, Check for Updates
+
+**Sentence case** - toasts, errors, hints, empty states, tooltips, descriptions, and anything that
+reads as a sentence:
+
+> Nothing to display, No file open, Could not read module.json: line 4, column 12
+
+**WRD-2.** A button label is a verb phrase naming what happens: "Save", "Delete Module", "Open
+Folder". Never "OK", never "Submit".
+
+**WRD-3.** Ordinary punctuation. No em dashes in UI strings; use a comma, a colon or a full stop.
+
+**WRD-4.** No exclamation marks.
+
+**WRD-5.** Name the thing the user named it. If they called the folder `src`, the message says `src`.
+
+---
+
+## PLG - The plugin boundary
+
+**PLG-1.** Every plugin receives `primitives-shared.css` and the shared JS. Before adding any CSS to
+a plugin, check what you already have: `btn`, `field`, `input`, `checkbox-row`, `dropdown`,
+`numeric-input`, `tooltip-popup`, `toolbar`, `chevron`, `file-icon`, the row component, the empty
+states, `progress`, spinner, skeleton, and the icon sheet.
+
+**PLG-2.** A plugin does not redefine a shared class.
+
+**PLG-3.** A plugin that needs a shared component changed **edits `src/primitives-shared.css`**.
+There is no runtime request mechanism and no per-plugin fork. Because the file is `include_str!`'d
+into the binary, the change reaches every plugin on the next `cargo build`. A change that only suits
+one plugin is a scoped override in that plugin instead (GRD-3).
+
+**PLG-4.** A plugin reaches host behaviour only through `window.lowarc`: `broadcastToSelf`, `call`,
+`createFile`, `editFile`, `getSettings`, `initNumericInputs`, `initTooltips`, `markDirty`,
+`markErrors`, `notify`, `notifyPathDeleted`, `notifyPathRenamed`, `on`, `openFile`, `openInspector`,
+`openPopup`, `pickOpenFile`, `refreshFile`, `requestClose`, `saveFile`, `setCommands`,
+`setDiffStatus`, `showMenu`, and `readFile`.
+
+**PLG-4a.** A plugin's filesystem access is scoped to the files it was given, plus files beside them
+in the same directory. The check is host-side, in `windowToFilePaths`
+(`src/editor/tabs-inspector.js`, enforced in `src/editor/split-view.js`), because only the host knows
+which iframe asked and what it opened. `validate_file_path` in `src-tauri/src/lib.rs` is a sanity
+backstop and says so in its own comment; it is not the boundary. Never widen the boundary in Rust;
+widen it in the host, where the asking iframe is known.
+
+**PLG-5.** A plugin panel cannot reach the network: its CSP sets `connect-src 'none'`, and it cannot
+run an inline `<script>` or `@import` a stylesheet. **A plugin that needs the network puts it in a
+backend process**, reached with `window.lowarc.call()`. This is how `file_explorer_backend.exe` and
+`terminal_backend.exe` already work. The sandbox stops a *panel* from reaching out on its own; it
+does not stop the plugin from having a network layer.
+
+**PLG-6.** A plugin's panel is a panel and will be dragged down to the panel floor (PAN-3). Build for
+it being narrow, not for the width it opens at.
+
+**PLG-7.** A plugin wrapping a third-party widget (Monaco, xterm) owns only its own chrome, and that
+chrome follows this rulebook. The widget's interior does not, and the boundary is stated in the
+plugin's README.
+
+---
+
+## Build with
+
+If you are building something in the left column, use the right column.
+
+| Building | Use | Lives in |
+|---|---|---|
+| Any button | `btn` + tier (+ intent) + size | `primitives-shared.css` |
+| Icon button | `btn btn-ghost btn-icon-only btn-sm` | " |
+| A list or tree | the row component | " |
+| A labelled control | `field` + `field-label` + `field-hint` | " |
+| Single select | `dropdown` + `dropdown-option` | " |
+| Checkbox | `checkbox-row` + `checkbox-box` | " |
+| Number entry | `numeric-input` | " |
+| Panel control strip | `toolbar` | " |
+| Any icon | the icon sheet | `src/icons-shared.js` |
+| Chevron, file icon | `chevron`, `file-icon` | `primitives-shared.css` |
+| Tooltip | `tooltip-popup` + `initTooltips()` | " |
+| Determinate progress | `progress` | " |
+| Indeterminate wait | spinner | " |
+| Known-shape wait | skeleton | " |
+| Nothing in a collection | empty state, "Nothing to display" | " |
+| Nothing opened yet | not-started state | " |
+| A modal task, or any confirmation | `showPopup()` / `lowarc.openPopup()` | `primitives.css` |
+| Context or command menu | `lowarc.showMenu()` / `menus.js` | `primitives.css` |
+| Telling the user anything at all | `showToast()` / `lowarc.notify()` | `primitives.css` |
+| Section tabs | `tab` | `primitives.css` |
+| File tabs | `tab-bar` | `editor.html` |
+| Rail / manager nav | `sidebar-tab` | `primitives.css` |
+| Split handle | `divider` + `divider-col` / `divider-row` | `editor.html` |
+| Filter box | `searchbar` | `primitives.css` |
+
+Not in this app: banners, inline confirm bars, drawers, breadcrumbs, thumbnails, pills, accordions,
+carousels, avatars, steppers. Tables are allowed but unbuilt (ROW-8). Adding any of these means
+writing its rule here first.
+
+---
+
+## Before you open a PR
+
+- [ ] No new CSS that the shared files already provide (GRD-2, PLG-1)
+- [ ] No shared class redefined; overrides are scoped and commented (GRD-3, PLG-2)
+- [ ] Colour is `var(--token)`, or a literal behind a token fallback (COL-1, COL-2)
+- [ ] Type is 11, 12, 14 or 20px (TYP-1)
+- [ ] Radius is 4px, 8px or 50% on a square. No pills (SHP-1, SHP-3)
+- [ ] Buttons: one tier, at most one intent, one of three sizes (BUT-2, BUT-5)
+- [ ] One `btn-main` per surface (BUT-3)
+- [ ] Icon-only buttons have `aria-label` and a tooltip (BUT-4, ICO-6)
+- [ ] Every icon came from the icon sheet (ICO-2, ICO-3)
+- [ ] Lists use the row component; labels truncate with a tooltip (ROW-1, ROW-4)
+- [ ] Empty collections say "Nothing to display" (EMP-1)
+- [ ] Errors go to a toast, not inline red text (TOA-5)
+- [ ] Confirmations are popups (POP-4)
+- [ ] No `alert`, `confirm` or `prompt` (POP-5)
+- [ ] Status is a dot or a word, not both (STA-6)
+- [ ] State is `is-`/`has-` classes, not inline styles or `hidden` (STA-4, STA-5)
+- [ ] Escape dismisses anything you made dismissable (KEY-2)
+- [ ] Nothing reachable by hover alone (GRD-7)
+- [ ] Labels are Title Case, sentences are sentence case (WRD-1)
+- [ ] Verb-phrase buttons, no em dashes, no exclamation marks (WRD-2, WRD-3, WRD-4)
+- [ ] Works at the panel floor width (PAN-3)
+- [ ] If you added a variant, you retired one, and the PR says which (GRD-5)
+- [ ] Changed something in `src/`? You ran `cargo build`, or you were looking at stale CSS
+
+---
+
+## Revisions
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0 | 2026-12-03 | Locked. 98 rules across 18 sections, built from an inventory of 41 UI files rather than adapted from anything. |
