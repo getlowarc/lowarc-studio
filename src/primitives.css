@@ -217,34 +217,46 @@
    underline is 2px solid transparent at rest for the same reason as sidebar-tab's left border:
    no layout shift when a tab becomes active. */
 
-.header-tabs {
+/* ---------- Tabs (TAB-1) ---------- */
+/* The one section tab: console sections, detail panes and manager pages. There were three of
+   these -- header-tab at 9px 2px/14px, console-tab at 7px 2px/12px and detail-tab at 6px 10px/13px
+   -- all drawing the same control: a strip of text buttons with the active one underlined in cyan.
+   The console's was explicitly written as a smaller copy of the header's, which is the dense
+   variant TAB-1 bans.
+     12px is TYP-1's default UI text, and a tab is navigation chrome rather than a heading. 13px,
+   which detail-tab used, was not on the type scale at all.
+     The 2px underline sits ON the container's 1px border rather than above it, which is what the
+   relative/top:1px is for; detail-tab was the one that lacked it. Horizontal spacing is margin,
+   not padding, because TAB-1 fixes the padding at 8px 2px and the underline should be as wide as
+   the label, not as wide as the gap around it. */
+.tabs {
   display: flex;
   gap: 4px;
   border-bottom: 1px solid var(--border);
 }
 
-.header-tab {
+.tab {
   all: unset;
   box-sizing: border-box;
   position: relative;
   top: 1px;
-  padding: 9px 2px;
+  padding: 8px 2px;
   margin: 0 10px;
-  font-size: 14px;
+  font-size: 12px;
   color: var(--fg-dim);
   border-bottom: 2px solid transparent;
   cursor: pointer;
 }
 
-.header-tab:first-child {
+.tab:first-child {
   margin-left: 0;
 }
 
-.header-tab:hover {
+.tab:hover {
   color: var(--fg);
 }
 
-.header-tab.is-active {
+.tab.is-active {
   color: var(--fg);
   border-bottom-color: var(--cyan);
 }
@@ -443,13 +455,13 @@
 
 /* Extra tabs/buttons a popup's content asks to have rendered in the SHELL's own header, next to
    the title. See ctx.header in showPopup() and contributeIframePopup's postMessage relay for an
-   embedded iframe page's own header content (see .header-tabs' own tab-button look, reused here
-   via .header-tab directly rather than a second style). flex:1 claims the space .popup-header's
+   embedded iframe page's own header content, which uses the shared .tab directly rather than a
+   second style of its own). flex:1 claims the space .popup-header's
    own justify-content:space-between would otherwise split evenly between three children, so the
    title stays flush left and the close button stays flush right regardless of how much (or little)
    is in here. No overflow-x here on purpose: setting one of overflow-x/-y to anything but
    visible computes the OTHER to auto too (a real CSS gotcha, not obvious from this rule alone),
-   which turned .header-tab's own taller padding into a vertical scrollbar instead of just letting
+   which turned .tab's own taller padding into a vertical scrollbar instead of just letting
    .popup-header grow to fit it, the way a plain flex row with no overflow already does for free. */
 .popup-header-extras {
   display: flex;
@@ -769,30 +781,10 @@
 }
 
 /* ---------- Detail tabs: Overview / Changelog / Contributions ---------- */
+/* A modifier on .tabs, not a second container: the only thing the detail pane's strip does
+   differently is hold the panel below it off. */
 .detail-tabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--border);
   margin-bottom: 16px;
-}
-
-.detail-tab {
-  all: unset;
-  box-sizing: border-box;
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--fg-dim);
-  padding: 6px 10px;
-  border-bottom: 2px solid transparent;
-}
-
-.detail-tab:hover {
-  color: var(--fg);
-}
-
-.detail-tab.is-active {
-  color: var(--fg);
-  border-bottom-color: var(--cyan);
 }
 
 .detail-tab-panel {

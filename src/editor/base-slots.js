@@ -207,7 +207,7 @@
 
       function renderConsoleTabs() {
         renderTabStrip(document.getElementById("console-tabs"), "console", {
-          itemClass: "console-tab",
+          itemClass: "tab",
           iconBased: false,
           anchorEl: document.querySelector(".console-tabs-spacer"),
           onActivate: (contribution) => activateConsoleTab(contribution.id),

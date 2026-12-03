@@ -513,11 +513,11 @@
       // initTabs() already did it, since #console-tabs is a [data-tabs] container) but necessary on
       // the programmatic one: cheap enough either way not to bother with two separate functions.
       function activateConsoleTab(key) {
-        document.querySelectorAll("#console-tabs .console-tab").forEach((t) => {
+        document.querySelectorAll("#console-tabs .tab").forEach((t) => {
           t.classList.remove("is-active");
           t.setAttribute("aria-selected", "false");
         });
-        const btn = document.querySelector(`#console-tabs .console-tab[data-tab-value="${key}"]`);
+        const btn = document.querySelector(`#console-tabs .tab[data-tab-value="${key}"]`);
         if (btn) {
           btn.classList.add("is-active");
           btn.setAttribute("aria-selected", "true");

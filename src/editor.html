@@ -504,9 +504,9 @@
          (the close control). Buttons can't nest, and a div with role="button" is the correct
          substitute rather than reaching for a click handler on something semantically wrong.
          Status (clean/dirty/missing) is shown as the underline's color, the same "line, not a
-         dot" language as the header-tab/console-tab primitives' active-state underline. Unlike
-         those two, a clean tab's line only shows when it's also the active one: matching
-         header-tab/console-tab's own rule that an unselected tab shows no line at all, transparent
+         dot" language as the shared .tab's active-state underline. Unlike it, a clean tab's line
+         only shows when it's also the active one: matching .tab's own rule that an unselected tab
+         shows no line at all, transparent
          at rest (Nolan: "tabs, sidebar or header, shouldn't have that border line if they aren't
          selected... if it is not blue and not selected, don't show a line"). Dirty/missing are
          real status signals worth seeing on a background tab too, so those two keep showing
@@ -647,12 +647,11 @@
         background: var(--bg);
       }
 
+      /* .tabs plus what makes this one a strip across the bottom panel rather than a bare row of
+         tabs: it is a fixed-height band that also carries a spacer and the session controls. */
       .console-tabs {
-        display: flex;
         align-items: center;
-        gap: 4px;
         padding: 0 8px;
-        border-bottom: 1px solid var(--border);
         flex: none;
       }
 
@@ -678,33 +677,10 @@
          below), not a local .menu-dropdown: no positioning override needed here any more. */
 
 
-      /* Reinstated for plugin-contributed console tabs (see PanelContribution.location ==
-         "console"): same underline pattern as .header-tab, tuned for the console's smaller row. */
-      .console-tab {
-        all: unset;
-        box-sizing: border-box;
-        position: relative;
-        top: 1px;
-        padding: 7px 2px;
-        margin: 0 8px;
-        font-size: 12px;
-        color: var(--fg-dim);
-        border-bottom: 2px solid transparent;
-        cursor: pointer;
-      }
-
-      .console-tab:first-child {
-        margin-left: 0;
-      }
-
-      .console-tab:hover {
-        color: var(--fg);
-      }
-
-      .console-tab.is-active {
-        color: var(--fg);
-        border-bottom-color: var(--cyan);
-      }
+      /* Plugin-contributed console tabs (PanelContribution.location == "console") are the shared
+         .tab now. This used to be .console-tab, written as "the same underline pattern as
+         .header-tab, tuned for the console's smaller row" -- the dense variant TAB-1 bans, and the
+         reason the two drifted to different paddings and sizes in the first place. */
 
       .plugin-panel-frame {
         width: 100%;
@@ -1176,7 +1152,7 @@
              registry (see contribute()/getSlot() in primitives.js), same as the rail's
              sidebar-tabs; this container starts with just its trailing controls, no tab buttons,
              and fills once the script below runs. -->
-        <div class="console-tabs" id="console-tabs" data-tabs data-reorderable>
+        <div class="tabs console-tabs" id="console-tabs" data-tabs data-reorderable>
           <div class="console-tabs-spacer"></div>
 
           <!-- Only shown while a "session": true plugin's tab (Terminal) is active. See

@@ -157,7 +157,7 @@ function initNumericInputs(root = document) {
   });
 }
 
-// One selection behavior for both sidebar-tab and header-tab lists, which are the same "exactly
+// One selection behavior for both sidebar-tab and tab lists, which are the same "exactly
 // one active item" logic under different skins, driven by [data-tabs] wrapping [data-tab-value]
 // buttons.
 function initTabs(root = document) {
@@ -1175,7 +1175,7 @@ function renderPopupHeaderExtras(header, tabs, buttons, activeTab, { onTabClick,
   for (const tab of tabs) {
     const el = document.createElement("button");
     el.type = "button";
-    el.className = "header-tab" + (tab.value === activeTab ? " is-active" : "");
+    el.className = "tab" + (tab.value === activeTab ? " is-active" : "");
     el.textContent = tab.label;
     if (onTabClick) el.addEventListener("click", () => onTabClick(tab.value));
     extras.appendChild(el);
@@ -1493,12 +1493,12 @@ function createManagerPage(config) {
     wrap.className = "detail-tabs-wrap";
 
     const nav = document.createElement("div");
-    nav.className = "detail-tabs";
+    nav.className = "tabs detail-tabs";
     nav.setAttribute("data-tabs", "");
     DETAIL_TABS.forEach((tab, i) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "detail-tab" + (i === 0 ? " is-active" : "");
+      btn.className = "tab" + (i === 0 ? " is-active" : "");
       btn.dataset.tabValue = tab.value;
       btn.textContent = tab.label;
       nav.appendChild(btn);
@@ -1540,7 +1540,7 @@ function createManagerPage(config) {
         if (!text) return;
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "detail-tab";
+        btn.className = "tab";
         btn.dataset.tabValue = "license";
         btn.textContent = "License";
         nav.appendChild(btn);
