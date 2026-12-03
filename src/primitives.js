@@ -71,6 +71,12 @@ function initDropdowns(root = document) {
     const trigger = el.querySelector("[data-dropdown-trigger]");
     const menu = el.querySelector("[data-dropdown-menu]");
     const valueEl = el.querySelector("[data-dropdown-value]");
+    // A chevron written in static markup is left empty there and filled from the sheet here: HTML
+    // cannot call lowarcIcon, and the alternative is every page with a hand-written dropdown
+    // pasting the glyph again (ICO-3). Only fills an empty one, so a caller that supplied its own
+    // is left alone.
+    const chevronEl = el.querySelector(".dropdown-chevron");
+    if (chevronEl && !chevronEl.firstElementChild) chevronEl.innerHTML = window.lowarcIcon("chevron-down");
     const multiselect = el.dataset.multiselect === "true";
 
     trigger.addEventListener("click", () => {
@@ -411,7 +417,7 @@ function initSearchbar(el, { options, onSelect, categories, previewLimit = 0 } =
 
     const chevron = document.createElement("span");
     chevron.className = "dropdown-menu-group-chevron" + (isExpanded ? " is-expanded" : "");
-    chevron.innerHTML = '<svg viewBox="0 0 10 10" fill="none"><path d="M2.5 4l2.5 2.5L7.5 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+    chevron.innerHTML = window.lowarcIcon("chevron-down");
     labelEl.appendChild(chevron);
 
     menu.appendChild(labelEl);
@@ -932,7 +938,7 @@ function renderSettingRow(entry, value, onCommit) {
     dropdown.dataset.dropdown = "";
     dropdown.dataset.open = "false";
     dropdown.innerHTML =
-      '<button type="button" class="dropdown-trigger" data-dropdown-trigger><span class="dropdown-value" data-dropdown-value></span><span class="dropdown-chevron"><svg viewBox="0 0 16 16" width="10" height="10" fill="none"><path d="M4 6.5l4 4 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></span></button><div class="dropdown-menu" data-dropdown-menu></div>';
+      '<button type="button" class="dropdown-trigger" data-dropdown-trigger><span class="dropdown-value" data-dropdown-value></span><span class="dropdown-chevron">' + window.lowarcIcon("chevron-down") + '</span></button><div class="dropdown-menu" data-dropdown-menu></div>';
     const menu = dropdown.querySelector("[data-dropdown-menu]");
     (entry.options || []).forEach((opt) => {
       const btn = document.createElement("button");

@@ -58,18 +58,15 @@
     align-items: center;
   }
   .trace-entry summary::-webkit-details-marker { display: none; }
-  /* A relied-on Unicode triangle (U+25B8/U+25BE) rendered as essentially nothing in this font:
-     an actual drawn chevron, same convention as .plugin-manager-row-chevron elsewhere in the app
-     (an inline SVG, rotated on open), isn't at the mercy of font glyph coverage. */
-  .trace-entry summary::before {
-    content: "";
-    flex: none;
-    width: 8px;
-    height: 8px;
-    background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 3l5 5-5 5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    transition: transform 0.08s ease;
-  }
-  .trace-entry[open] summary::before { transform: rotate(90deg); }
+  /* The shared marker (.list-row-marker.is-chevron), drawn by debugger.js from the icon sheet.
+     This was a ::before with the chevron inlined as a data-URI background image, which broke ICO-1
+     twice over -- an image file for a UI icon, and a hardcoded %23888 where currentColor belongs,
+     so it ignored the theme. A <summary> cannot hold an element from the sheet in a pseudo, so the
+     marker is a real span inside the summary now and the pseudo is gone.
+       <details> carries its own state as the [open] attribute rather than a class, so the rotation
+     is hooked to that here instead of the shared .list-row.is-open. */
+  .trace-entry[open] summary .list-row-marker.is-chevron { transform: rotate(90deg); }
+  .trace-entry summary .list-row-marker { width: 14px; height: 14px; }
   .trace-entry .frame-index { color: var(--info); font-weight: 600; }
   .trace-entry .frame-delta { color: var(--fg-dim); }
   .trace-entry .frame-triggered { color: var(--yellow); }

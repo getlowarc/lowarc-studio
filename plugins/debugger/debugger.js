@@ -160,6 +160,14 @@ function appendFrame(trace) {
   details.className = "trace-entry";
 
   const summary = document.createElement("summary");
+
+  // The expand marker, from the sheet. It used to be a CSS ::before with the glyph inlined as a
+  // data-URI background; see the note in index.html.
+  const marker = document.createElement("span");
+  marker.className = "list-row-marker is-chevron";
+  marker.innerHTML = window.lowarcIcon("chevron-right");
+  summary.appendChild(marker);
+
   const idx = document.createElement("span");
   idx.className = "frame-index";
   idx.textContent = `Frame #${trace.frameIndex}`;

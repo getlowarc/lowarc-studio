@@ -184,9 +184,6 @@ function extractSymbols(path, contents) {
 
 const emptyEl = document.getElementById("empty");
 const listEl = document.getElementById("list");
-// Same chevron the file explorer draws for its own expand/collapse rows: a real one this time,
-// not a kind-letter that happened to resemble one.
-const CHEVRON_SVG = '<svg viewBox="0 0 10 10" fill="none"><path d="M3 1l4 4-4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 let currentPath = null;
 // "line:name" -> expanded — only meaningful for the currently-rendered file's own symbols; reset
@@ -285,8 +282,9 @@ function render(path, symbols) {
     // gets the same reserved-but-invisible chevron space file explorer gives a leaf row, so names
     // still line up in a column instead of editable and non-editable rows drifting out of sync.
     const chevronEl = document.createElement("span");
-    chevronEl.className = "chevron" + (symbol.value ? (expanded ? " expanded" : "") : " hidden");
-    if (symbol.value) chevronEl.innerHTML = CHEVRON_SVG;
+    chevronEl.className = "list-row-marker is-chevron" +
+      (symbol.value ? (expanded ? " is-open" : "") : " is-reserved");
+    if (symbol.value) chevronEl.innerHTML = window.lowarcIcon("chevron-right");
     row.appendChild(chevronEl);
 
     const nameEl = document.createElement("span");

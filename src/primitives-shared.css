@@ -519,8 +519,15 @@
   display: flex;
   flex: none;
   color: var(--fg-dim);
-  font-size: 11px;
   transition: transform 0.12s ease;
+}
+
+/* ICO-5: the sheet draws on a 16 grid and the size is set here, rather than each caller pasting
+   width="10" height="10" onto its own copy of the glyph. The font-size this replaces was left over
+   from when the chevron was a font glyph and did nothing for an SVG. */
+.dropdown-chevron svg {
+  width: 10px;
+  height: 10px;
 }
 
 .dropdown[data-open="true"] .dropdown-chevron {

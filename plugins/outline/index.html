@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="__lowarc.css" />
 <link rel="stylesheet" href="__lowarc-primitives.css" />
 <link rel="stylesheet" href="__lowarc-theme.css" />
+<script src="__lowarc-ui-icons.js"></script>
 <script src="__lowarc-dropdown.js"></script>
 <style>
   * { box-sizing: border-box; }
@@ -37,14 +38,14 @@
   .outline-row:hover { background: var(--bg-hover); }
   .outline-row.is-expandable { cursor: pointer; }
 
-  /* Same chevron convention as the file explorer: a real drawn arrow (see CHEVRON_SVG in
-     outline.js), rotated when expanded, invisible-but-still-taking-its-space on a row that can't
-     expand, so names stay aligned in a column whether or not a given row has anything to expand
-     into, rather than editable and non-editable rows drifting out of sync with each other. */
-  .chevron { width: 14px; height: 14px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--fg-dim); transform: rotate(0deg); transition: transform 0.08s ease; }
-  .chevron.expanded { transform: rotate(90deg); }
-  .chevron.hidden { visibility: hidden; }
-  .chevron svg { width: 10px; height: 10px; }
+  /* The marker slot from __lowarc-primitives.css (.list-row-marker.is-chevron), which is the
+     file explorer's chevron -- this panel had rebuilt the same --fg-dim, the same rotate-on-open
+     and the same 0.08s transition under its own .chevron name, which is what ICO-4 bans.
+       The one thing the shared marker has no reason to carry: a row here that cannot expand still
+     reserves the column, so names stay aligned whether or not a given row expands into anything,
+     instead of editable and non-editable rows drifting apart. The file explorer never needs this
+     because its leaf rows put a file icon in the same slot. */
+  .list-row-marker.is-reserved { visibility: hidden; }
 
   .outline-name {
     flex: 1;
