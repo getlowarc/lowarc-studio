@@ -413,19 +413,6 @@
   max-height: 88vh;
 }
 
-/* Opt-in via the `growToContent` contribution flag (showPopup()): NOT the default, since most
-   popups (a confirm dialog, a short form) want their normal small/fixed width instead. Grows to
-   fit whatever mount() actually renders, up to near the window's own size, then scrolls internally
-   beyond that (.popup-body's flex:1/min-height:0/overflow-y:auto already does the scrolling part
-   for height — .popup's plain lack of a fixed height already made height behave this way for every
-   popup; this class is really only changing WIDTH from a small fixed default to that same
-   auto-grow-then-cap shape height already had). */
-.popup.popup-grow {
-  width: auto;
-  max-width: 90vw;
-  max-height: 90vh;
-}
-
 /* contributeIframePopup()'s mount() appends this directly as a flex child of .popup (a sibling of
    .popup-header, not wrapped in .popup-body — an embedded page supplies its own scrolling, so
    there's no need for .popup-body's overflow-y:auto here) — flex:1/min-height:0 is what lets it

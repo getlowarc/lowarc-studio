@@ -703,11 +703,8 @@ function showPopup(id, target) {
     backdrop.style.zIndex = String(POPUP_Z_FLOOR + depth * 10);
 
     const box = document.createElement("div");
-    box.className = "popup" + (contribution.large ? " popup-large" : "") + (contribution.growToContent ? " popup-grow" : "");
-    // growToContent replaces the width story entirely (auto, capped near the viewport; see
-    // .popup-grow) rather than layering on top of a fixed one, so an explicit `size` is ignored
-    // when it's set; the two are different answers to the same question, not compatible together.
-    if (contribution.size && !contribution.growToContent) box.style.width = `${contribution.size}px`;
+    box.className = "popup" + (contribution.large ? " popup-large" : "");
+    if (contribution.size) box.style.width = `${contribution.size}px`;
 
     const header = document.createElement("div");
     header.className = "popup-header";
