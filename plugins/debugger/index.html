@@ -123,8 +123,10 @@
   .breakpoint-empty { color: var(--fg-dim); padding: 4px 6px 8px; }
 
   .breakpoint-form { flex: none; border-top: 1px solid var(--border); padding: 8px; display: flex; flex-direction: column; gap: 10px; }
-  .bp-field-group { display: flex; flex-direction: column; gap: 6px; }
-  .bp-field-group.is-hidden { display: none; }
+  /* .bp-field-group used to repeat .field's own three declarations, on five rows that already
+     carried .field as well. Only this is left. (STA-5 would rather this were is-visible against a
+     base of display:none; that inverts a JS condition, so it goes with the state pass.) */
+  .field.is-hidden { display: none; }
 </style>
 </head>
 <body>
@@ -162,17 +164,17 @@
           </select>
         </div>
 
-        <div class="bp-field-group field" data-fields-for="moduleStart">
+        <div class="field" data-fields-for="moduleStart">
           <label class="field-label" for="bp-module-start-name">Module ID</label>
           <input type="text" class="input" id="bp-module-start-name" list="known-modules" />
         </div>
 
-        <div class="bp-field-group field is-hidden" data-fields-for="moduleError">
+        <div class="field is-hidden" data-fields-for="moduleError">
           <label class="field-label" for="bp-module-error-name">Module ID</label>
           <input type="text" class="input" id="bp-module-error-name" list="known-modules" />
         </div>
 
-        <div class="bp-field-group field is-hidden" data-fields-for="logLevel">
+        <div class="field is-hidden" data-fields-for="logLevel">
           <label class="field-label" for="bp-log-level">Severity</label>
           <select class="input" id="bp-log-level">
             <option value="error">Error</option>
@@ -183,12 +185,12 @@
           <input type="text" class="input" id="bp-log-level-module" list="known-modules" />
         </div>
 
-        <div class="bp-field-group field is-hidden" data-fields-for="frameCount">
+        <div class="field is-hidden" data-fields-for="frameCount">
           <label class="field-label" for="bp-frame-count">Frame number</label>
           <input type="number" class="input" id="bp-frame-count" min="1" />
         </div>
 
-        <div class="bp-field-group field is-hidden" data-fields-for="jsonMatch">
+        <div class="field is-hidden" data-fields-for="jsonMatch">
           <label class="field-label" for="bp-json-module">Module ID</label>
           <input type="text" class="input" id="bp-json-module" list="known-modules" />
           <label class="field-label" for="bp-json-path">JSON Pointer path</label>

@@ -80,12 +80,9 @@
         gap: 10px 12px;
       }
 
-      .color-field {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-
+      /* .color-field is a modifier on .field now, not a second copy of it: what used to be here
+         was .field's own column layout with a 4px gap instead of 6px. Everything below is the
+         swatch chrome, which is genuinely specific to a native colour input. */
       .color-field .row {
         display: flex;
         gap: 6px;
@@ -459,7 +456,7 @@
 
           for (const token of THEME_TOKENS.filter((t) => t.group === group)) {
             const field = document.createElement("div");
-            field.className = "color-field";
+            field.className = "field color-field";
 
             const label = document.createElement("label");
             label.className = "field-label";

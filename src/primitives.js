@@ -1421,7 +1421,7 @@ function createManagerPage(config) {
   // ---------- Detail (right) ----------
   function detailField({ label, value, mono }) {
     const field = document.createElement("div");
-    field.className = "detail-field";
+    field.className = "field detail-field";
     const lab = document.createElement("div");
     lab.className = "field-label";
     lab.textContent = label;

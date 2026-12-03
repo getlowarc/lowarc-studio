@@ -10,18 +10,10 @@
   html, body { margin: 0; height: 100%; background: var(--bg); }
   body { display: flex; flex-direction: column; padding: 10px; gap: 16px; overflow-y: auto; }
 
-  .ng-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .ng-field-label {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: var(--fg-dim);
-  }
+  /* The .ng-field here was the same three declarations as .field in __lowarc-primitives.css, and
+     .ng-field-label was this panel's own 11px uppercase take on a field label. FLD-1 says a
+     labelled control is field + field-label, so both are gone and the labels read at the app's
+     13px like every other one. */
 
   .ng-file-row {
     display: flex;
@@ -107,13 +99,13 @@
 <body>
   <script src="__lowarc.js"></script>
 
-  <div class="ng-field">
-    <label class="ng-field-label" for="ng-label-input">Label</label>
+  <div class="field">
+    <label class="field-label" for="ng-label-input">Label</label>
     <input type="text" class="input" id="ng-label-input" autocomplete="off" />
   </div>
 
-  <div class="ng-field">
-    <span class="ng-field-label">Position</span>
+  <div class="field">
+    <span class="field-label">Position</span>
     <div class="ng-xy-row">
       <div class="numeric-input">
         <input type="text" inputmode="numeric" id="ng-x-input" step="1" placeholder="X" aria-label="X position" />
@@ -132,15 +124,15 @@
     </div>
   </div>
 
-  <div class="ng-field">
-    <span class="ng-field-label">Files</span>
+  <div class="field">
+    <span class="field-label">Files</span>
     <div class="ng-files-list" id="ng-files-list"></div>
     <button type="button" class="btn btn-sm btn-ghost" id="ng-attach-file-btn">Attach File…</button>
   </div>
 
-  <div class="ng-field">
+  <div class="field">
     <div class="ng-socket-section-header">
-      <span class="ng-field-label">Input</span>
+      <span class="field-label">Input</span>
       <label class="checkbox-row">
         <input type="checkbox" id="ng-has-input" />
         <span class="checkbox-box"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
@@ -149,9 +141,9 @@
     <div class="ng-connected-list" id="ng-inputs-list"></div>
   </div>
 
-  <div class="ng-field">
+  <div class="field">
     <div class="ng-socket-section-header">
-      <span class="ng-field-label">Output</span>
+      <span class="field-label">Output</span>
       <label class="checkbox-row">
         <input type="checkbox" id="ng-has-output" />
         <span class="checkbox-box"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>

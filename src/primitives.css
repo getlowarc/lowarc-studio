@@ -736,13 +736,15 @@
   margin-bottom: 16px;
 }
 
+/* A modifier on .field, not a component: the label/value stack is .field + .field-label, and the
+   only thing left here is the space below one. The value's own margin-top went with it -- .field
+   supplies the gap now, and keeping both made it 8px. */
 .detail-field {
   margin-bottom: 16px;
 }
 
 .detail-field .value {
   font-size: 14px;
-  margin-top: 2px;
   overflow-wrap: anywhere;
 }
 
