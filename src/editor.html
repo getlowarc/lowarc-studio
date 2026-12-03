@@ -74,7 +74,11 @@
         margin: 0 6px 0 2px;
       }
 
-      .menu-item {
+      /* The File/Edit/View/Run/Help trigger in the menu bar (MEN-1), which is what the menu-bar-
+         prefix on everything around it already says. It was .menu-item, a name that reads like a
+         row inside a menu -- and the row inside a menu is .menu-dropdown-item, sitting a few lines
+         below in this same file. */
+      .menu-bar-item {
         all: unset;
         font-size: 13px;
         color: var(--fg-dim);
@@ -83,7 +87,7 @@
         cursor: pointer;
       }
 
-      .menu-item:hover {
+      .menu-bar-item:hover {
         background: var(--bg-hover);
         color: var(--fg);
       }
@@ -940,7 +944,7 @@
         <div class="menu-bar-left">
           <img src="la-logo.svg" alt="" class="menu-bar-app-icon" id="app-logo-icon" data-tooltip="LowArc Studio" />
           <div class="menu-dropdown" id="file-menu">
-            <button type="button" class="menu-item" id="file-menu-trigger" aria-haspopup="true" aria-expanded="false">File</button>
+            <button type="button" class="menu-bar-item" id="file-menu-trigger" aria-haspopup="true" aria-expanded="false">File</button>
             <div class="menu-dropdown-list">
               <button type="button" class="menu-dropdown-item" id="new-project-item">New Project…</button>
               <button type="button" class="menu-dropdown-item" id="open-project-item">Open Project…</button>
@@ -961,7 +965,7 @@
           </div>
 
           <div class="menu-dropdown" id="edit-menu">
-            <button type="button" class="menu-item" id="edit-menu-trigger" aria-haspopup="true" aria-expanded="false">Edit</button>
+            <button type="button" class="menu-bar-item" id="edit-menu-trigger" aria-haspopup="true" aria-expanded="false">Edit</button>
             <div class="menu-dropdown-list">
               <button type="button" class="menu-dropdown-item" id="edit-undo-item">Undo</button>
               <button type="button" class="menu-dropdown-item" id="edit-redo-item">Redo</button>
@@ -976,7 +980,7 @@
           </div>
 
           <div class="menu-dropdown" id="view-menu">
-            <button type="button" class="menu-item" id="view-menu-trigger" aria-haspopup="true" aria-expanded="false">View</button>
+            <button type="button" class="menu-bar-item" id="view-menu-trigger" aria-haspopup="true" aria-expanded="false">View</button>
             <div class="menu-dropdown-list">
               <button type="button" class="menu-dropdown-item" id="view-command-palette-item">Command Palette…</button>
               <div class="menu-dropdown-divider"></div>
@@ -993,7 +997,7 @@
           </div>
 
           <div class="menu-dropdown" id="run-menu">
-            <button type="button" class="menu-item" id="run-menu-trigger" aria-haspopup="true" aria-expanded="false">Run</button>
+            <button type="button" class="menu-bar-item" id="run-menu-trigger" aria-haspopup="true" aria-expanded="false">Run</button>
             <div class="menu-dropdown-list">
               <button type="button" class="menu-dropdown-item" id="run-menu-run">Run</button>
               <button type="button" class="menu-dropdown-item" id="run-menu-pause">Pause</button>
@@ -1007,7 +1011,7 @@
           </div>
 
           <div class="menu-dropdown" id="help-menu">
-            <button type="button" class="menu-item" id="help-menu-trigger" aria-haspopup="true" aria-expanded="false">Help</button>
+            <button type="button" class="menu-bar-item" id="help-menu-trigger" aria-haspopup="true" aria-expanded="false">Help</button>
             <div class="menu-dropdown-list">
               <button type="button" class="menu-dropdown-item" id="help-docs-item">Documentation</button>
               <button type="button" class="menu-dropdown-item" id="help-shortcuts-item">Keyboard Shortcuts</button>
