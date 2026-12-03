@@ -701,3 +701,195 @@
     background: transparent;
   }
 }
+
+/* ---------- Row (every selectable line in a list) ---------- */
+/* Rulebook ROW-1. Nearly every surface in this app is a list: the file tree, terminal sessions,
+   breakpoints, recent projects, notifications, the plugin manager. Before this, each one wrote its
+   own. The two that happened to be written most carefully, file-explorer's `.row` and terminal's
+   `.terminal-sidebar-item`, independently arrived at the same 26px height, the same hover and
+   picked colors and the same flex:1 ellipsis label, which is the argument for there being one of
+   these rather than six.
+     "list-row", not "row": `.row` is already a generic flex helper in this codebase (see
+   `.color-field .row` in settings.html), and a shared component claiming that name would leak a
+   pointer cursor, a min-height and a hover background onto every layout row that happens to use it.
+   This is also the more literal name, since what it is is a row in a list, as opposed to a form row.
+     Deliberately NOT the same thing as .setting-row above: that is a form layout (a fixed control
+   column beside a description), not a line in a list. Two different jobs that both happen to be
+   horizontal.
+     Slots: [indent] [marker] [main] [trailing]. Only `main` is required. */
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  /* min-height, not height: a one-line row lands on 26px anyway, but the notification and recent
+     rows put a meta line under the label and cannot be a fixed height. */
+  min-height: 26px;
+  padding: 0 6px;
+  cursor: pointer;
+  /* Full-bleed by default, because a dense tree is the common case in an IDE and a radius on a
+     row that runs edge to edge just rounds off against the panel wall. .list-row-inset is the other
+     case. */
+  border-radius: 0;
+}
+
+.list-row:hover {
+  background: var(--bg-hover);
+}
+
+/* STA-1: the user picked this one. STA-2: this is the one that is current or focused. A row can be
+   both, and in a file tree frequently is: it stays selected while focus moves to the editor. */
+.list-row.is-selected {
+  background: var(--border);
+}
+
+.list-row.is-active {
+  background: var(--bg-hover);
+}
+
+.list-row.is-selected.is-active {
+  background: var(--border);
+}
+
+/* Inset rows sit inside a padded container rather than running to the panel edge: breakpoints and
+   recent projects. Same row, different relationship to its container -- and nothing else. It does
+   not touch padding: the version of this that did made an inset row 34px against a full-bleed
+   row's 26px, which is the per-list height drift this component exists to remove. Where a row sits
+   is not a reason for it to be a different size. */
+.list-row-inset {
+  border-radius: 4px;
+}
+
+/* A rule between rows, where the list is a sequence of records rather than a tree. */
+.list-row-ruled {
+  border-bottom: 1px solid var(--border);
+}
+
+.list-row-ruled:last-child {
+  border-bottom: none;
+}
+
+/* The one marker slot. A folder's chevron and a file's icon are the same thing positionally, so
+   they share this exact box rather than being two elements that could drift apart in size or
+   placement depending on row type. Carried over from file-explorer, which worked this out first. */
+.list-row-marker {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg);
+}
+
+.list-row-marker svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* A marker that turns to show open state, rather than swapping to a second glyph. */
+.list-row-marker.is-chevron {
+  color: var(--fg-dim);
+  transform: rotate(0deg);
+  transition: transform 0.08s ease;
+}
+
+.list-row.is-open > .list-row-marker.is-chevron,
+.list-row-marker.is-chevron.is-open {
+  transform: rotate(90deg);
+}
+
+/* Smaller than the marker box so a chevron does not fill it the way a file icon does. */
+.list-row-marker.is-chevron svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Everything the row says, in one column so a second line costs no new component (ROW-2). */
+.list-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+/* ROW-4: panels resize down to a narrow floor, so assume the label does not fit. Every caller
+   pairs this with a tooltip carrying the full text. */
+.list-row-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-row-meta {
+  font-size: 11px;
+  color: var(--fg-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Trailing controls and status. ROW-5: visible when the row is selected or focused, never on hover
+   alone, which is GRD-7. */
+.list-row-trailing {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* STA-6: a dot or a word, never both. This is the dot, for rows too narrow for a word. */
+.list-row-status {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.list-row-status.is-dirty {
+  background: var(--yellow);
+}
+
+.list-row-status.is-error {
+  background: var(--danger);
+}
+
+/* Tree indentation. One guide per ancestor directory: a thin vertical line down the middle of each
+   slot, which shows the nesting rather than implying it with whitespace. Every row at a given depth
+   draws the same line in the same place, which is what produces the unbroken rule down the tree for
+   free. The line's position inside its slot is fixed for exactly that reason: move it per row and
+   the illusion breaks. */
+.list-row-indent {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  /* Pulls the marker toward the last guide rather than moving the guide, which would break the
+     alignment every other row at this depth depends on. */
+  margin-right: -9px;
+}
+
+.list-row-indent-guide {
+  width: 12px;
+  flex: none;
+  align-self: stretch;
+  position: relative;
+}
+
+.list-row-indent-guide::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 5px;
+  width: 1px;
+  background: var(--border);
+}
+
+/* The body a .list-row.is-open discloses, for rows that expand in place rather than nesting children.
+   Indented to clear the marker slot so its content lines up with the label above it. */
+.list-row-body {
+  padding: 0 10px 12px 26px;
+  min-width: 0;
+}

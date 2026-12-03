@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="__lowarc.css" />
 <link rel="stylesheet" href="__lowarc-primitives.css" />
 <link rel="stylesheet" href="__lowarc-theme.css" />
+<script src="__lowarc-ui-icons.js"></script>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; }
@@ -36,19 +37,10 @@
     font-size: 12px;
   }
 
-  .terminal-sidebar-item {
-    display: flex;
-    align-items: center;
-    height: 26px;
-    padding: 0 4px 0 10px;
-    gap: 4px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .terminal-sidebar-item:hover { background: var(--bg-hover); }
-  .terminal-sidebar-item.is-active { background: var(--border); }
-
-  .terminal-sidebar-item-label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  /* The session list uses the shared .list-row (ROW-1) from __lowarc-primitives.css, so there is
+     nothing to style here. What used to live at this spot was a hand-written copy of it that had
+     independently arrived at the same 26px height, the same hover and picked colors and the same
+     flex:1 ellipsis label as the file tree's. */
 </style>
 </head>
 <body>

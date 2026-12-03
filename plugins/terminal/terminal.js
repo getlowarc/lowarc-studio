@@ -5,8 +5,6 @@
 // any other emit. All the instance bookkeeping (the sidebar, which one's visible, numbering) is
 // entirely this plugin's own business.
 
-const DELETE_SVG = '<svg viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>';
-
 const sessions = new Map(); // sessionId -> { term, fitAddon, container, sidebarItem, label }
 let activeSessionId = null;
 let instanceCounter = 0;
@@ -47,24 +45,34 @@ function updateEmptyState() {
 function renderSidebar() {
   sidebarEl.innerHTML = "";
   for (const [sessionId, instance] of sessions) {
+    // is-selected, not is-active: the user picked this session, and it stays picked while focus
+    // moves into the terminal itself (STA-1).
     const item = document.createElement("div");
-    item.className = "terminal-sidebar-item" + (sessionId === activeSessionId ? " is-active" : "");
+    item.className = "list-row" + (sessionId === activeSessionId ? " is-selected" : "");
 
+    const main = document.createElement("span");
+    main.className = "list-row-main";
     const label = document.createElement("span");
-    label.className = "terminal-sidebar-item-label";
+    label.className = "list-row-label";
     label.textContent = instance.label;
-    item.appendChild(label);
+    // ROW-4: the sidebar is 160px, so assume the label does not fit.
+    label.title = instance.label;
+    main.appendChild(label);
+    item.appendChild(main);
 
+    const trailing = document.createElement("span");
+    trailing.className = "list-row-trailing";
     const del = document.createElement("button");
     del.type = "button";
     del.className = "btn btn-icon-only btn-ghost-danger btn-xs";
-    del.innerHTML = DELETE_SVG;
+    del.innerHTML = window.lowarcIcon("close");
     del.setAttribute("aria-label", `Close ${instance.label}`);
     del.addEventListener("click", (e) => {
       e.stopPropagation();
       closeInstance(sessionId);
     });
-    item.appendChild(del);
+    trailing.appendChild(del);
+    item.appendChild(trailing);
 
     item.addEventListener("click", () => switchTo(sessionId));
     instance.sidebarItem = item;
