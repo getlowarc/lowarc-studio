@@ -688,6 +688,30 @@
   }
 }
 
+/* ---------- Toolbar ---------- */
+/* PAN-1. A control strip across the top of a panel. Three plugins had written these same six
+   declarations: 3d-viewer, debugger and media-viewer, independently and identically, which is the
+   same evidence the row component had.
+     PAN-2 is the other half of this: an inline group of icons inside a header row is NOT this and
+   must not take the name. file-explorer had one called .toolbar with no padding and no border, a
+   2px gap, sitting next to a title; it is .header-actions now.
+     .toolbar-spacer is shared even though one plugin uses it today, unlike the local one-offs
+   elsewhere in this file. It is not a modifier for one plugin's quirk, it is how any toolbar with
+   a left group and a right group is built, and the cost of not having it is the next plugin
+   writing "flex: 1" under its own name. */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+
+.toolbar-spacer {
+  flex: 1;
+}
+
 /* ---------- Row (every selectable line in a list) ---------- */
 /* Rulebook ROW-1. Nearly every surface in this app is a list: the file tree, terminal sessions,
    breakpoints, recent projects, notifications, the plugin manager. Before this, each one wrote its

@@ -40,7 +40,10 @@
     flex: 1;
   }
 
-  .toolbar { display: flex; align-items: center; gap: 2px; flex: none; }
+  /* Not a .toolbar (PAN-2): an inline group of icons sitting beside the title inside
+     .header-row, with no padding, no border and a tighter gap than a real toolbar's. It used to
+     be called .toolbar, which is exactly the name PAN-2 exists to stop it taking. */
+  .header-actions { display: flex; align-items: center; gap: 2px; flex: none; }
 
   .banner {
     display: none;
@@ -147,7 +150,7 @@
 
   <div class="header-row">
     <div class="header" id="header">Explorer</div>
-    <div class="toolbar">
+    <div class="header-actions">
       <!-- Redesigned 2026-08-27, take two: the file/folder shape is back to full size (a first
            pass shrank it to a corner badge to make room for a bigger plus, which just traded one
            readability problem for another): only the plus itself got bigger/bolder than the

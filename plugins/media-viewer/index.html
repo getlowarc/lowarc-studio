@@ -12,14 +12,10 @@
 
   /* Only shown while the active file is an image: video's own native controls already cover
      play/pause/seek/volume, nothing here applies to it. */
-  .toolbar {
-    display: none;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border-bottom: 1px solid var(--border);
-    flex: none;
-  }
+  /* The shared .toolbar (PAN-1) in __lowarc-primitives.css, which is visible by default. This
+     one starts hidden, so these two lines override its display and nothing else -- which is also
+     the shape STA-5 asks for: is-visible against a base of display:none. */
+  .toolbar { display: none; }
   .toolbar.is-visible { display: flex; }
   .zoom-label { font-size: 12px; color: var(--fg-dim); min-width: 42px; text-align: center; }
 
