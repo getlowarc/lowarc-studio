@@ -1,4 +1,4 @@
-/* LowArc Studio's host-only component primitives: numeric input, dropdowns, searchbar, nav tabs,
+/* LowArc Studio's host-only component primitives: dropdowns, searchbar, nav tabs,
    drag-reorder, toast, popup, floating menu, manage-list/detail, tooltip. Depends on the tokens
    defined in style.css's :root (load style.css first) and the shared building blocks in
    primitives-shared.css (buttons, inputs, checkboxes, progress bar, setting rows — load that next).
@@ -6,70 +6,11 @@
    Everything here assumes the host's own DOM structure and JS-driven interaction, which is exactly
    why it's NOT in primitives-shared.css: that file is also served to plugins verbatim (see
    plugin_assets.rs), and none of this would work for a plugin without also reimplementing the host
-   JS behind it (dropdown open/close, drag-reorder, toast timing, popup/floating-menu positioning,
-   numeric-input's stepper clicks). */
-
-/* ---------- Numeric input ---------- */
-/* Deliberately type="text" + inputmode="numeric" (see initNumericInputs() in primitives.js), never
-   type="number": a native number input's spin arrows can't be restyled to match the app, so this
-   sidesteps them entirely with its own drawn steppers instead. */
-
-.numeric-input {
-  display: flex;
-  align-items: stretch;
-  background: var(--bg-raised);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  overflow: hidden;
-  width: fit-content;
-}
-
-.numeric-input:hover {
-  border-color: #555;
-}
-
-.numeric-input input {
-  font-family: inherit;
-  font-size: 14px;
-  background: transparent;
-  border: none;
-  color: var(--fg);
-  padding: 8px 10px;
-  width: 90px;
-  text-align: right;
-}
-
-.numeric-input input:focus-visible {
-  outline: none;
-}
-
-.numeric-steppers {
-  display: flex;
-  flex-direction: column;
-  border-left: 1px solid var(--border);
-}
-
-.numeric-steppers button {
-  all: unset;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 50%;
-  font-size: 9px;
-  line-height: 1;
-  color: var(--fg-dim);
-  cursor: pointer;
-}
-
-.numeric-steppers button:hover {
-  background: var(--bg-hover);
-  color: var(--fg);
-}
-
-.numeric-steppers button:first-child {
-  border-bottom: 1px solid var(--border);
-}
+   JS behind it (dropdown open/close, drag-reorder, toast timing, popup/floating-menu positioning).
+   Numeric input used to be cited here as another example and was a second, identical copy of the
+   one in primitives-shared.css. It was never host-only: plugins drive it with
+   window.lowarc.initNumericInputs() in __lowarc.js, which is what the shared copy's own comment
+   points at. The copy is gone; every page here loads primitives-shared.css anyway. */
 
 /* ---------- Dropdown (grouped/search-specific extras) ---------- */
 /* The core dropdown component (.dropdown/.dropdown-trigger/.dropdown-menu/.dropdown-option and
