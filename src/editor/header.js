@@ -225,7 +225,7 @@
 
           const icon = document.createElement("span");
           icon.className = "toast-icon";
-          icon.innerHTML = `<svg viewBox="0 0 16 16" fill="none">${TOAST_ICON_PATHS[entry.variant] || TOAST_ICON_PATHS.info}</svg>`;
+          icon.innerHTML = toastIconSvg(entry.variant);
           row.appendChild(icon);
 
           const body = document.createElement("span");
@@ -244,7 +244,7 @@
           dismissBtn.type = "button";
           dismissBtn.className = "notif-row-dismiss";
           dismissBtn.setAttribute("aria-label", "Dismiss");
-          dismissBtn.innerHTML = '<svg viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>';
+          dismissBtn.innerHTML = lowarcIcon("close");
           dismissBtn.addEventListener("click", (e) => {
             e.stopPropagation();
             removeNotificationHistoryEntry(entry.id);

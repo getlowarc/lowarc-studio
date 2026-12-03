@@ -564,15 +564,16 @@ function removeNotificationHistoryEntry(id) {
   if (index !== -1) notificationHistory.splice(index, 1);
 }
 
-const TOAST_ICON_PATHS = {
-  info: '<circle cx="8" cy="8" r="6.4" stroke="currentColor" stroke-width="1.4" /><path d="M8 7.3v4M8 5.1v.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />',
-  warning:
-    '<path d="M8 2.4l6.3 11.2H1.7L8 2.4z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /><path d="M8 6.7v3.1M8 11.4v.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />',
-  success:
-    '<circle cx="8" cy="8" r="6.4" stroke="currentColor" stroke-width="1.4" /><path d="M5.3 8.2l1.8 1.8 3.6-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />',
-  error:
-    '<circle cx="8" cy="8" r="6.4" stroke="currentColor" stroke-width="1.4" /><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />',
-};
+// The four toast variants are also icon names in the sheet (ui-icons-shared.js), so the variant
+// doubles as the icon and there is no second mapping to keep in step. An unrecognised variant draws
+// info rather than nothing: a toast with no icon still reads, but a toast whose icon silently
+// vanished looks like a rendering bug.
+//
+// Markup, not an element, because both callers (the toast itself and the notification row in
+// editor/header.js) build their markup as strings.
+function toastIconSvg(variant) {
+  return lowarcIcon(lowarcIconMarkup(variant) ? variant : "info");
+}
 
 function getToastStack() {
   let stack = document.querySelector(".toast-stack");
@@ -601,9 +602,9 @@ function showToast({ variant = "info", message, duration = 4000, source = null }
   const toast = document.createElement("div");
   toast.className = `toast toast-${variant}`;
   toast.innerHTML = `
-    <span class="toast-icon"><svg viewBox="0 0 16 16" fill="none">${TOAST_ICON_PATHS[variant] || TOAST_ICON_PATHS.info}</svg></span>
+    <span class="toast-icon">${toastIconSvg(variant)}</span>
     <span class="toast-body"></span>
-    <button type="button" class="toast-close" aria-label="Dismiss"><svg viewBox="0 0 16 16" width="12" height="12" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
+    <button type="button" class="toast-close" aria-label="Dismiss">${lowarcIcon("close", { size: 12 })}</button>
   `;
   // Set via textContent, not innerHTML, so a message containing user-provided text (a project
   // name, a file path) can't be interpreted as markup.

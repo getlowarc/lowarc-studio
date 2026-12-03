@@ -435,6 +435,17 @@ pub const SHARED_DROPDOWN_JS: &str = include_str!("../../src/dropdown-shared.js"
 /// `lowarcFormatCompact(n)`.
 pub const SHARED_FORMAT_JS: &str = include_str!("../../src/format-shared.js");
 
+/// Studio's own interface iconography, by name, on a 16-unit grid at one stroke width. See
+/// ui-icons-shared.js's own header and the rulebook's ICO section. Served at
+/// __lowarc-ui-icons.js; exposes `lowarcIcon(name, opts)` plus `lowarcIconElement` and
+/// `lowarcIconMarkup`.
+///
+/// "ui-icons", not "icons": SHARED_ICONS_* above is already taken by the vendored Seti icon FONT
+/// for file extensions in the file tree, which is a different thing with a different mechanism
+/// (a webfont and a class resolver, not SVG geometry). Renaming that one would break the
+/// `__lowarc-icons.css` link every plugin already has, so the newer thing takes the longer name.
+pub const SHARED_UI_ICONS_JS: &str = include_str!("../../src/ui-icons-shared.js");
+
 /// Resolves `<plugin_id>/<rel_path>` to a real file, refusing anything that canonicalizes outside
 /// that plugin's own folder: shared between plugin_asset_server.rs and `read_plugin_asset`
 /// (lib.rs), since both need the exact same path-traversal protection and there's no reason for
