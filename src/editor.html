@@ -287,66 +287,28 @@
         color: var(--fg-dim);
       }
 
-      .notif-row {
-        display: flex;
-        gap: 8px;
-        padding: 8px 10px;
-        border-bottom: 1px solid var(--border);
+      /* The rows are the shared .list-row with list-row-ruled (ROW-1). Three things a list of
+         messages genuinely differs on, and nothing else:
+           1. The message wraps instead of truncating. Every other list truncates per ROW-4, but a
+              notification is the history of a toast (TOA-3), and the toast showed the whole thing
+              wrapped. A history that shows less than the toast did defeats the point of keeping
+              one. Rows here are therefore not uniform height, which is the one place ROW-3 gives
+              way -- its reason is a list that jumps when you interact with it, and this does not.
+           2. The icon aligns to the top, since on a wrapped row there is no single line to centre
+              against.
+           3. The row is not clickable; you dismiss it with its own button.
+         Kept local rather than made into shared modifiers: one consumer does not justify one, the
+         same call the breakpoint list's cursor made. */
+      .notif-panel-list .list-row {
+        align-items: flex-start;
+        cursor: default;
       }
 
-      .notif-row:last-child {
-        border-bottom: none;
-      }
-
-      .notif-row-body {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        min-width: 0;
-        flex: 1;
-      }
-
-      .notif-row-message {
-        font-size: 12px;
-        line-height: 1.4;
-        color: var(--fg);
+      .notif-panel-list .list-row-label {
+        white-space: normal;
+        overflow: visible;
         word-break: break-word;
-      }
-
-      .notif-row-meta {
-        font-size: 11px;
-        color: var(--fg-dim);
-      }
-
-      /* Same visual language as .notif-panel-clear's own hover (muted -> danger-tinted on hover):
-         hidden until the row is hovered so the list doesn't read as a wall of X's at rest. */
-      .notif-row-dismiss {
-        all: unset;
-        box-sizing: border-box;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 20px;
-        height: 20px;
-        flex: none;
-        color: var(--fg-dim);
-        cursor: pointer;
-        border-radius: 4px;
-        opacity: 0;
-      }
-
-      .notif-row-dismiss svg {
-        width: 11px;
-        height: 11px;
-      }
-
-      .notif-row:hover .notif-row-dismiss {
-        opacity: 1;
-      }
-
-      .notif-row-dismiss:hover {
-        background: var(--bg-hover);
-        color: var(--danger);
+        line-height: 1.4;
       }
 
       /* .sidebar-tab (primitives.css) is shared with the Modules/Plugins pages' wider, labelled

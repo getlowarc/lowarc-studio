@@ -221,7 +221,8 @@
 
         for (const entry of history) {
           const row = document.createElement("div");
-          row.className = `notif-row toast-${entry.variant}`;
+          // toast-<variant> still carries the severity colour (TOA-6); it reaches .toast-icon below.
+          row.className = `list-row list-row-ruled toast-${entry.variant}`;
 
           const icon = document.createElement("span");
           icon.className = "toast-icon";
@@ -229,20 +230,25 @@
           row.appendChild(icon);
 
           const body = document.createElement("span");
-          body.className = "notif-row-body";
+          body.className = "list-row-main";
           const message = document.createElement("span");
-          message.className = "notif-row-message";
+          message.className = "list-row-label";
           message.textContent = entry.message;
           body.appendChild(message);
           const meta = document.createElement("span");
-          meta.className = "notif-row-meta";
+          meta.className = "list-row-meta";
           meta.textContent = formatNotificationTime(entry.time) + (entry.source ? ` · ${entry.source}` : "");
           body.appendChild(meta);
           row.appendChild(body);
 
+          const trailing = document.createElement("span");
+          trailing.className = "list-row-trailing";
           const dismissBtn = document.createElement("button");
           dismissBtn.type = "button";
-          dismissBtn.className = "notif-row-dismiss";
+          // ROW-5's exact class string, and always visible: it used to fade in on hover, which
+          // GRD-7 does not allow. A control you cannot see until you go looking for it is one a
+          // keyboard never finds.
+          dismissBtn.className = "btn btn-ghost btn-icon-only btn-sm";
           dismissBtn.setAttribute("aria-label", "Dismiss");
           dismissBtn.innerHTML = lowarcIcon("close");
           dismissBtn.addEventListener("click", (e) => {
@@ -250,7 +256,8 @@
             removeNotificationHistoryEntry(entry.id);
             renderNotificationList(list);
           });
-          row.appendChild(dismissBtn);
+          trailing.appendChild(dismissBtn);
+          row.appendChild(trailing);
 
           list.appendChild(row);
         }

@@ -759,9 +759,16 @@
   border-radius: 4px;
 }
 
-/* A rule between rows, where the list is a sequence of records rather than a tree. */
+/* A rule between rows, where the list is a sequence of records rather than a tree.
+   This one does carry vertical padding, where .list-row-inset deliberately does not, and the
+   difference is not arbitrary: inset describes where a row sits, which is no reason for it to be a
+   different size, while a rule exists to separate two records and a rule drawn hard against the
+   text separates nothing. A ruled list is records rather than a dense tree, so it is also not the
+   place uniform tree density is doing any work. */
 .list-row-ruled {
   border-bottom: 1px solid var(--border);
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 
 .list-row-ruled:last-child {
