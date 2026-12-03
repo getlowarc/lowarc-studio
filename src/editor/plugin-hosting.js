@@ -111,7 +111,6 @@
       // manager are the same shape apart from which commands they call and which extra fields a
       // row shows: config.extraFields(item) is the only part that actually differs between them.
       function createManagerPanel(config) {
-        const CHEVRON_SVG = '<svg viewBox="0 0 10 10" fill="none"><path d="M3 1l4 4-4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
         // Settings.tabOrder key: same persisted-order mechanism the rail/console/file tab strips
         // already use (see saveTabOrder/loadedSettings in panels.js, loaded earlier in this same
         // document), just applied to this list's own `items` array (see applySavedItemOrder)
@@ -238,25 +237,51 @@
           // list needs no custom itemSelector/keyAttr passed to initReorderable below.
           row.dataset.tabValue = item.id;
 
-          const header = document.createElement("button");
-          header.type = "button";
-          header.className = "plugin-manager-row-header";
+          // A div rather than the <button> this used to be. The row holds the enable/disable
+          // checkbox, and a checkbox inside a button is interactive content inside interactive
+          // content; role/tabindex/aria-expanded plus the keydown below buy back everything the
+          // button gave us without nesting two controls.
+          const expanded = expandedId === item.id;
+          const header = document.createElement("div");
+          header.className = "list-row" + (expanded ? " is-open" : "");
+          header.setAttribute("role", "button");
+          header.tabIndex = 0;
+          header.setAttribute("aria-expanded", expanded ? "true" : "false");
 
-          header.appendChild(renderEnabledToggle(item));
-
-          const name = document.createElement("span");
-          name.className = "plugin-manager-row-name";
-          name.textContent = item.name;
-          header.appendChild(name);
-
+          // The chevron leads, in the marker slot, where the file tree's is. It used to sit at the
+          // far right of this row and nowhere else in the app, and .list-row-marker.is-chevron
+          // already carries the rotate-on-is-open the tree uses.
           const chevron = document.createElement("span");
-          chevron.className = "plugin-manager-row-chevron" + (expandedId === item.id ? " expanded" : "");
-          chevron.innerHTML = CHEVRON_SVG;
+          chevron.className = "list-row-marker is-chevron";
+          chevron.innerHTML = window.lowarcIcon("chevron-right");
           header.appendChild(chevron);
 
-          header.addEventListener("click", () => {
+          const main = document.createElement("span");
+          main.className = "list-row-main";
+          const name = document.createElement("span");
+          name.className = "list-row-label";
+          name.textContent = item.name;
+          // ROW-4.
+          name.title = item.name;
+          main.appendChild(name);
+          header.appendChild(main);
+
+          // The toggle moves to the trailing slot with it: there is one leading slot and the
+          // chevron has it, and a per-row control is what trailing is for.
+          const trailing = document.createElement("span");
+          trailing.className = "list-row-trailing";
+          trailing.appendChild(renderEnabledToggle(item));
+          header.appendChild(trailing);
+
+          const toggleExpanded = () => {
             expandedId = expandedId === item.id ? null : item.id;
             render();
+          };
+          header.addEventListener("click", toggleExpanded);
+          header.addEventListener("keydown", (e) => {
+            if (e.key !== "Enter" && e.key !== " ") return;
+            e.preventDefault();
+            toggleExpanded();
           });
           header.addEventListener("contextmenu", (e) => {
             e.preventDefault();
@@ -271,7 +296,7 @@
 
         function renderRowBody(item) {
           const body = document.createElement("div");
-          body.className = "plugin-manager-row-body";
+          body.className = "list-row-body";
 
           const sub = document.createElement("div");
           sub.className = "plugin-manager-row-sub";
@@ -394,7 +419,7 @@
           // See initReorderable's handleSelector in primitives.js.
           initReorderable(listEl, {
             axis: "y",
-            handleSelector: ".plugin-manager-row-header",
+            handleSelector: ".list-row",
             onReorder: (order) => saveTabOrder(orderKey, order),
           });
 

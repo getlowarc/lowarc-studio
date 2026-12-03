@@ -839,51 +839,11 @@
         border-bottom: 1px solid var(--border);
       }
 
-      .plugin-manager-row-header {
-        all: unset;
-        box-sizing: border-box;
-        width: 100%;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 8px 10px;
-        cursor: pointer;
-      }
-
-      .plugin-manager-row-header:hover {
-        background: var(--bg-hover);
-      }
-
-      .plugin-manager-row-name {
-        flex: 1;
-        min-width: 0;
-        font-size: 13px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .plugin-manager-row-chevron {
-        flex: none;
-        display: flex;
-        color: var(--fg-dim);
-        transform: rotate(0deg);
-        transition: transform 0.08s ease;
-      }
-
-      .plugin-manager-row-chevron.expanded {
-        transform: rotate(90deg);
-      }
-
-      .plugin-manager-row-chevron svg {
-        width: 10px;
-        height: 10px;
-      }
-
-      .plugin-manager-row-body {
-        padding: 0 10px 12px 26px;
-        min-width: 0;
-      }
+      /* The header is the shared .list-row and the body is .list-row-body (ROW-1). What was here
+         was a hand-written copy of both: the body's rule was character-for-character the shared
+         one, and the header's chevron had re-derived the same rotate-on-open the file tree uses.
+         The row keeps its own wrapper above, which is what carries the rule between plugins --
+         the rule separates a header-plus-body record, not a row, so it does not belong on either. */
 
       .plugin-manager-row-sub {
         font-size: 11px;
