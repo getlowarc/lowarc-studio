@@ -199,7 +199,13 @@ a row inside a row expresses tree indentation. It does not express a two-line ro
 to a narrow floor (PAN-3), so assume the label does not fit.
 
 **ROW-5.** Trailing controls are `btn btn-ghost btn-icon-only btn-sm`, visible when the row is
-selected or focused, never on hover alone (GRD-7).
+selected or focused, never on hover alone (GRD-7). Whatever sits in the trailing slot fits inside
+the row without making it taller: a control that is taller than the row silently gives that one
+list a different height from every other, which is the drift ROW-1 exists to remove. This has
+caught three controls so far -- a two-option dropdown and the shared `.input` at 37px, and
+`btn-icon-only btn-sm` at 28px against a 26px row -- so the sized-to-the-row versions are what the
+slot takes: `.checkbox-box` for a boolean, `.list-row-edit` for a text field, and a 24px icon
+button.
 
 **ROW-6.** Selection is `is-selected` (STA-1), never a background colour written into the row's own
 rule.
@@ -562,6 +568,7 @@ writing its rule here first.
 - [ ] Icon-only buttons have `aria-label` and a tooltip (BUT-4, ICO-6)
 - [ ] Every icon came from the icon sheet (ICO-2, ICO-3)
 - [ ] Lists use the row component; labels truncate with a tooltip (ROW-1, ROW-4)
+- [ ] A new trailing-slot control is measured against the row, not assumed to fit (ROW-5)
 - [ ] Empty collections say "Nothing to display" (EMP-1)
 - [ ] Errors go to a toast, not inline red text (TOA-5)
 - [ ] Confirmations are popups (POP-4)

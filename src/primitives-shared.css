@@ -67,9 +67,24 @@
   padding: 0;
   flex: none;
 }
+/* 24px, not the 28px this was: ROW-5 puts a btn-sm in a row's trailing slot and .list-row is
+   26px, so a 28px square was the one thing in that slot that made the row taller than itself.
+   Every other shape that goes there already fits -- .checkbox-box is 16px and .list-row-edit
+   exists because the shared .input is 37px -- so the button was the last holdout. Four lists put
+   a button in that slot, but only the two single-line ones (breakpoints, terminal sessions)
+   measured 28px against the file tree's 26px: notification history wraps its message and recents
+   puts a meta line under the label, so in those two the text is the tallest child and always was.
+     24 rather than 26: it leaves the row at 26px with a pixel either side, so a ghost button's
+   hover fill reads as the button and not as the whole row, and 24x24 is the smallest square that
+   still meets the 24px minimum target size, which is the floor this cannot go below. It is also
+   1px off a text .btn-sm's measured 25px, where 28 was 3px over -- a size class should not mean
+   two heights depending on whether there is text in it.
+     .btn-md and .btn-lg keep their round numbers. They have the same mismatch against their own
+   text heights (36 vs 34), but nothing outside primitives.html uses an icon-only button at those
+   sizes and no row takes one, so there is no defect to fix. */
 .btn-icon-only.btn-sm {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
 }
 .btn-icon-only.btn-md {
   width: 36px;
@@ -790,8 +805,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  /* min-height, not height: a one-line row lands on 26px anyway, but the notification and recent
-     rows put a meta line under the label and cannot be a fixed height. */
+  /* min-height, not height: a one-line row lands on 26px whatever is in its trailing slot (see
+     .btn-icon-only.btn-sm above for the one shape that used not to), but the notification and
+     recent rows put a meta line under the label and cannot be a fixed height. */
   min-height: 26px;
   padding: 0 6px;
   cursor: pointer;
