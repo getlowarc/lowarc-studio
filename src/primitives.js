@@ -194,6 +194,17 @@ function initTabs(root = document) {
   });
 }
 
+// A toggle button's class and its aria-pressed are one state, written once (STA-2a). The class was
+// set in five places across three files -- toggle-split alone from two of them, panels.js's restore
+// path and split-view.js's own setter -- and aria-pressed in none of them, so every toggle in the
+// IDE looked on and read off.
+function setToggleButton(id, on) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.toggle("is-active", on);
+  el.setAttribute("aria-pressed", String(on));
+}
+
 // Drag-to-reorder for a tab or rail strip. Opt-in per container via data-reorderable, checked here
 // rather than left to callers, since most strips in this app have no business being reorderable.
 // Pointer Events rather than native drag-and-drop: setPointerCapture keeps tracking regardless of

@@ -282,6 +282,16 @@
   outline-offset: 2px;
 }
 
+/* A dropdown option is a real <button> with all:unset, so it had no focus ring at all, and the
+   only thing standing in for one was a .is-active selector nothing has ever set (the dropdown is
+   click-driven; there is no active-descendant model to mark). Inside the menu's own 4px padding,
+   so the offset goes inward: at +2px the ring lands exactly on the menu's edge and the scroll
+   container clips it. */
+.dropdown-option:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+
 /* ---------- Text / numeric inputs ---------- */
 
 .field {
@@ -583,8 +593,7 @@
   cursor: pointer;
 }
 
-.dropdown-option:hover,
-.dropdown-option.is-active {
+.dropdown-option:hover {
   background: var(--bg-hover);
 }
 

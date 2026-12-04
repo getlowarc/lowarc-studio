@@ -312,8 +312,8 @@
       }
 
       function syncToggleUI() {
-        document.getElementById("toggle-console").classList.toggle("is-active", PANELS.console.open);
-        document.getElementById("toggle-right").classList.toggle("is-active", PANELS.right.open);
+        setToggleButton("toggle-console", PANELS.console.open);
+        setToggleButton("toggle-right", PANELS.right.open);
       }
 
       document.getElementById("console-close").addEventListener("click", () => setPanelOpen("console", false));
@@ -352,7 +352,7 @@
         // or not; see the Tab bar/open files section), just the layout shell itself: whether the
         // second group is visible, and at what width.
         document.getElementById("center-panel").classList.toggle("is-split", splitOpen);
-        document.getElementById("toggle-split").classList.toggle("is-active", splitOpen);
+        setToggleButton("toggle-split", splitOpen);
         applySplitRatio();
       }
 

@@ -6,7 +6,7 @@
         if (splitOpen === open) return;
         splitOpen = open;
         document.getElementById("center-panel").classList.toggle("is-split", open);
-        document.getElementById("toggle-split").classList.toggle("is-active", open);
+        setToggleButton("toggle-split", open);
         applySplitRatio();
 
         if (!open) {

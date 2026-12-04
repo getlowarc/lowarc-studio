@@ -398,6 +398,10 @@ into a panel.
 The distinction is real: a file tree row stays `is-selected` while focus moves to the editor, and the
 editor's tab is `is-active`. A row can be both.
 
+**STA-2a.** A toggle button is `is-active` while the thing it controls is open or on, and carries
+`aria-pressed` to match. Those two are one state and are written together, never by two separate
+lines that can drift. `is-open` (STA-3) belongs to the panel, not to the button that opens it.
+
 **STA-3.** `is-open` means a panel or disclosure is open.
 
 **STA-4. [auto]** Every state class carries the `is-` or `has-` prefix. A bare `selected` is wrong.
@@ -557,6 +561,7 @@ writing its rule here first.
 - [ ] No `alert`, `confirm` or `prompt` (POP-5)
 - [ ] Status is a dot or a word, not both (STA-6)
 - [ ] State is `is-`/`has-` classes, not inline styles or `hidden` (STA-4, STA-5)
+- [ ] A toggle button's `is-active` and its `aria-pressed` are written together (STA-2a)
 - [ ] Escape dismisses anything you made dismissable (KEY-2)
 - [ ] Nothing reachable by hover alone (GRD-7)
 - [ ] Labels are Title Case, sentences are sentence case (WRD-1)

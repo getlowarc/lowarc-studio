@@ -74,15 +74,15 @@
       }
 
       // Tracks which group new files open into and which group's tab bar gets the "active" shade
-      // (see .editor-group.is-active-group in the CSS above): updated on any real interaction
+      // (see .editor-group.is-active in the CSS above): updated on any real interaction
       // with a group: clicking one of its tabs (via the per-group tab-change listener below),
       // clicking anywhere else in its chrome (this listener), or a viewer iframe inside it
       // receiving focus (see the iframe "focus" listener in openFile()).
       function setActiveGroup(id) {
         if (activeGroupId === id) return;
         activeGroupId = id;
-        document.getElementById("editor-group-0").classList.toggle("is-active-group", id === 0);
-        document.getElementById("editor-group-1").classList.toggle("is-active-group", id === 1);
+        document.getElementById("editor-group-0").classList.toggle("is-active", id === 0);
+        document.getElementById("editor-group-1").classList.toggle("is-active", id === 1);
         updateInspectorForActiveFile();
       }
       for (const id of [0, 1]) {

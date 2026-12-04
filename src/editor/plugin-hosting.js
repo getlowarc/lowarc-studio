@@ -600,7 +600,7 @@
       let consoleMaximized = false;
       function setConsoleMaximized(maximized) {
         consoleMaximized = maximized;
-        document.getElementById("console-expand").classList.toggle("is-active", maximized);
+        setToggleButton("console-expand", maximized);
         if (maximized) {
           // Not calc(100vh - Npx). CSS Grid doesn't shrink the *other* explicit/auto rows to
           // make room for one row that would overflow the container, it just lets the grid
