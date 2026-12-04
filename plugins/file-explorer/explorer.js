@@ -111,6 +111,9 @@ function targetDirFor(target) {
 
 function createInlineInput(initialValue, onCommit) {
   const input = document.createElement("input");
+  // .list-row-edit, shared: this rule used to live in this plugin's own stylesheet as
+  // `.list-row-label input`, until the Outline needed the same thing.
+  input.className = "list-row-edit";
   input.type = "text";
   input.value = initialValue;
   input.addEventListener("keydown", (e) => {

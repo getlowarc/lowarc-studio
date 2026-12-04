@@ -213,19 +213,28 @@ function commitEdit(symbol, newValue) {
 // Numbers and strings stay a plain input for exactly that reason, not because a dropdown wouldn't
 // look nicer.
 function buildControl(symbol) {
+  // A boolean is a checkbox. It was a two-option dropdown ("true"/"false"), which is both an odd
+  // way to put a boolean and 37px tall -- taller than the row it sat in. .checkbox-box is 16px and
+  // fits, and the stylesheet already had a rule placing a checkbox here, for one nothing built.
   if (symbol.value.type === "boolean") {
-    return createLowarcDropdown(
-      [
-        { value: true, label: "true" },
-        { value: false, label: "false" },
-      ],
-      symbol.value.value,
-      (newValue) => commitEdit(symbol, newValue),
-    );
+    const label = document.createElement("label");
+    label.className = "checkbox-row";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = Boolean(symbol.value.value);
+    const mark = document.createElement("span");
+    mark.className = "checkbox-box";
+    mark.innerHTML = window.lowarcIcon("check");
+    label.appendChild(box);
+    label.appendChild(mark);
+    box.addEventListener("change", () => commitEdit(symbol, box.checked));
+    return label;
   }
 
   const input = document.createElement("input");
-  input.className = "input outline-value-input";
+  // ROW-3 via .list-row-edit: the shared .input is 37px and would make this row taller than its
+  // neighbours the moment it opened, which is what used to happen.
+  input.className = "list-row-edit";
   if (symbol.value.type === "number") {
     input.type = "number";
     input.value = symbol.value.value;
@@ -275,8 +284,7 @@ function render(path, symbols) {
     const expanded = symbol.value && expandedKeys.has(key);
 
     const row = document.createElement("div");
-    row.className = "outline-row" + (expanded ? " is-open" : "");
-    row.title = `Line ${symbol.line}`;
+    row.className = "list-row" + (expanded ? " is-open" : "");
 
     // Only a symbol with an editable value actually expands into anything: a function/class row
     // gets the same reserved-but-invisible chevron space file explorer gives a leaf row, so names
@@ -287,10 +295,17 @@ function render(path, symbols) {
     if (symbol.value) chevronEl.innerHTML = window.lowarcIcon("chevron-right");
     row.appendChild(chevronEl);
 
+    const main = document.createElement("span");
+    main.className = "list-row-main";
     const nameEl = document.createElement("span");
-    nameEl.className = "outline-name";
+    nameEl.className = "list-row-label";
     nameEl.textContent = symbol.name;
-    row.appendChild(nameEl);
+    // ROW-4: this panel narrows to the sidebar floor, so assume the name does not fit. The line
+    // number rides along here rather than on the row, which is where it used to be -- a row-level
+    // title would have covered the label's own and hidden the thing ROW-4 is asking for.
+    nameEl.title = `${symbol.name} — line ${symbol.line}`;
+    main.appendChild(nameEl);
+    row.appendChild(main);
 
     if (symbol.value) {
       row.classList.add("is-expandable");
@@ -305,17 +320,20 @@ function render(path, symbols) {
       // The control takes the SAME trailing slot the kind label normally occupies: inline, on
       // this one row, not a second row underneath it (that's what made this feel cramped before).
       const controlEl = document.createElement("span");
-      controlEl.className = "outline-control";
+      controlEl.className = "list-row-trailing";
       controlEl.appendChild(buildControl(symbol));
       // A click inside the control (opening the dropdown, focusing the text input) shouldn't also
       // toggle the row itself closed.
       controlEl.addEventListener("click", (e) => e.stopPropagation());
       row.appendChild(controlEl);
     } else {
+      const trailing = document.createElement("span");
+      trailing.className = "list-row-trailing";
       const kindEl = document.createElement("span");
       kindEl.className = `outline-kind kind-${symbol.kind}`;
       kindEl.textContent = KIND_LABEL[symbol.kind] || "?";
-      row.appendChild(kindEl);
+      trailing.appendChild(kindEl);
+      row.appendChild(trailing);
     }
 
     listEl.appendChild(row);

@@ -6,7 +6,6 @@
 <link rel="stylesheet" href="__lowarc-primitives.css" />
 <link rel="stylesheet" href="__lowarc-theme.css" />
 <script src="__lowarc-ui-icons.js"></script>
-<script src="__lowarc-dropdown.js"></script>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -23,20 +22,23 @@
   #list { flex: 1; min-height: 0; overflow-y: auto; display: none; }
   #list.is-visible { display: block; }
 
-  /* Taller than a typical list row, with real padding, on purpose: this was cramped (24px,
-     no padding) before, and once a field/dropdown lives inline on the same row (see .is-open
-     below) it needs the extra height to not look squeezed. */
-  .outline-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 36px;
-    padding: 6px 10px;
-    white-space: nowrap;
+  /* ROW-1: this is .list-row now, the seventh list to use it. It had been 36px with its own
+     padding, and the comment here used to say that was to stop an inline control looking squeezed
+     -- but the control is 37px, so it blew straight through the min-height and the row measured 49px
+     open against 36px closed. A 13px jump on expand is the list jump ROW-3 exists to forbid, so the
+     taller row was not buying what its own comment claimed. The fix is .list-row-edit (shared),
+     which is 16px and leaves the row at 26px whether it is open or not. */
+
+  /* GRD-3: a symbol name is code, so it is the mono family (TYP-3 allows that on a code surface).
+     Nothing else about the label changes. */
+  #list .list-row-label {
+    font-family: var(--font-mono, monospace);
+  }
+
+  /* GRD-3: a row that cannot expand is not clickable, where .list-row assumes it is. */
+  #list .list-row:not(.is-expandable) {
     cursor: default;
   }
-  .outline-row:hover { background: var(--bg-hover); }
-  .outline-row.is-expandable { cursor: pointer; }
 
   /* The marker slot from __lowarc-primitives.css (.list-row-marker.is-chevron), which is the
      file explorer's chevron -- this panel had rebuilt the same --fg-dim, the same rotate-on-open
@@ -47,19 +49,18 @@
      because its leaf rows put a file icon in the same slot. */
   .list-row-marker.is-reserved { visibility: hidden; }
 
-  .outline-name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-family: var(--font-mono, monospace);
-  }
-  /* Expanded (a value control is showing inline, same row): the name stops claiming all the
-     leftover space so the control actually has room next to it, rather than being squeezed into
-     whatever's left after a full-width name. */
-  .outline-row.is-open .outline-name {
+  /* Expanded (the editor is showing inline, on this same row): the name stops claiming all the
+     leftover space so the editor has room beside it, rather than being squeezed into whatever is
+     left over. .list-row-trailing is flex:none by default, which is right for a button and wrong
+     for a field that should fill. */
+  #list .list-row.is-open .list-row-main {
     flex: none;
     max-width: 40%;
+  }
+
+  #list .list-row.is-open .list-row-trailing {
+    flex: 1;
+    min-width: 0;
   }
 
   /* A short word, not a single letter or a pill/dot: plain text + color is the house style
@@ -78,19 +79,10 @@
   .outline-kind.kind-class { color: var(--yellow); }
   .outline-kind.kind-property { color: var(--fg-dim); }
 
-  /* The value control itself: inline on the same row as the name (not a separate row below it,
-     which is how this looked before), taking whatever space the kind label gave up. */
-  .outline-control {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    justify-content: flex-end;
-  }
-  .outline-control .input,
-  .outline-control .dropdown {
-    width: 100%;
-  }
-  .outline-control .checkbox-row {
+  /* A boolean's checkbox sits at the row's right edge like every other trailing control, rather
+     than hard against the name. (This rule existed before, for a checkbox nothing built -- the
+     boolean case was a two-option dropdown, which at 37px is what made the row jump.) */
+  #list .list-row-trailing .checkbox-row {
     margin-left: auto;
   }
 </style>

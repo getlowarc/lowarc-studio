@@ -907,6 +907,24 @@
   gap: 2px;
 }
 
+/* A control that edits a row's value in place. The shared .input and .dropdown-trigger measure
+   37px, which a 26px row cannot hold: a row that grows to fit its own editor is exactly the list
+   jump ROW-3 forbids, and the Outline was doing it -- 36px closed, 49px open. So an in-row editor
+   inherits the row's own type and adds no padding, and is marked by an outline rather than a box.
+
+   The file explorer worked this out for its rename field and kept it local. The Outline is the
+   second consumer, which is what moves it here (GRD-1, and ROW has no slot for this otherwise). */
+.list-row-edit {
+  all: unset;
+  width: 100%;
+  background: var(--border);
+  outline: 1px solid var(--cyan);
+  outline-offset: -1px;
+  padding: 0 2px;
+  color: var(--fg);
+  font: inherit;
+}
+
 /* STA-6: a dot or a word, never both. This is the dot, for rows too narrow for a word. */
 .list-row-status {
   flex: none;
