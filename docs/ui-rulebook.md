@@ -77,7 +77,12 @@ the PR.
 **GRD-6.** No emoji, in the UI, in code, or in comments. Icons are SVG.
 
 **GRD-7.** Nothing is reachable by hover alone. A control that appears on hover is also reachable by
-keyboard and visible when its row is selected.
+keyboard and visible when its row is selected. The keyboard path does not have to be focus on the
+control itself, and often should not be: a control that is invisible until hover *and* in the tab
+order is the worst of the three states, because a keyboard user lands on something they cannot see.
+The file tab's close button is the model - `tabindex="-1"` so Tab skips it, with Delete or Backspace
+on the focused tab as the keyboard equivalent (`base-slots.js`). Routing the key to the container
+satisfies this rule; making the invisible control focusable does not.
 
 ---
 
