@@ -304,6 +304,17 @@
   color: var(--fg-dim);
 }
 
+/* A field's validation failure. Same size as .field-hint and in its place, but it holds its line
+   whether or not it has text, so a popup does not jump when a name turns out to be taken. That
+   reservation is the whole reason this is a class: three inline styles (colour, min-height and
+   margin) were being set in JS at every site that needed one, where no CSS sweep would find them. */
+.field-error {
+  font-size: 12px;
+  color: var(--danger);
+  min-height: 16px;
+  margin-top: 6px;
+}
+
 .input {
   font-family: inherit;
   font-size: 14px;

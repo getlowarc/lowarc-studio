@@ -889,6 +889,17 @@
         margin-top: 2px;
       }
 
+      /* A console line's level, as a class rather than the inline style.color buildConsoleLine()
+         was setting per line. The values were already tokens, so this was never a colour leak --
+         it was a style no stylesheet sweep could see, on up to a thousand lines at a time. */
+      #console-run-panel .line.is-error {
+        color: var(--danger);
+      }
+
+      #console-run-panel .line.is-warn {
+        color: var(--yellow);
+      }
+
       /* Shown only once the line cap has actually discarded something, so output that vanished
          says so rather than just not being there. See flushConsoleLines(). */
       #console-run-panel .console-dropped {

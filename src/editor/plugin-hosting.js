@@ -88,8 +88,7 @@
             contribution.mount(el);
           } catch (err) {
             const errorEl = document.createElement("div");
-            errorEl.style.color = "var(--danger)";
-            errorEl.style.padding = "12px";
+            errorEl.className = "mount-error";
             errorEl.textContent = `This panel failed to load: ${err}`;
             el.appendChild(errorEl);
             showToast({ variant: "error", message: `"${id}" failed to render: ${err}`, source: contribution.pluginId || null });
@@ -643,10 +642,9 @@
 
       function buildConsoleLine(level, message) {
         const line = document.createElement("div");
-        line.className = "line";
+        const levelClass = level === "error" ? " is-error" : level === "warn" || level === "warning" ? " is-warn" : "";
+        line.className = "line" + levelClass;
         line.textContent = message;
-        if (level === "error") line.style.color = "var(--danger)";
-        else if (level === "warn" || level === "warning") line.style.color = "var(--yellow)";
         return line;
       }
 

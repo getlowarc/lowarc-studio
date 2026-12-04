@@ -252,15 +252,12 @@
           entryField.appendChild(entryLabel);
 
           const entryRow = document.createElement("div");
-          entryRow.style.display = "flex";
-          entryRow.style.gap = "8px";
-          entryRow.style.alignItems = "center";
+          entryRow.className = "field-row";
           const entryValue = document.createElement("input");
           entryValue.className = "input";
           entryValue.type = "text";
           entryValue.readOnly = true;
           entryValue.placeholder = "none set";
-          entryValue.style.flex = "1";
           const browseBtn = document.createElement("button");
           browseBtn.type = "button";
           browseBtn.className = "btn btn-md btn-ghost";
@@ -290,7 +287,6 @@
           // ---- modules ----
           const modulesField = document.createElement("div");
           modulesField.className = "field";
-          modulesField.style.marginTop = "16px";
           const modulesLabel = document.createElement("div");
           modulesLabel.className = "field-label";
           modulesLabel.textContent = "Modules";
@@ -307,21 +303,12 @@
 
           container.appendChild(body);
 
-          const actions = document.createElement("div");
-          actions.className = "popup-actions";
-          const cancelBtn = document.createElement("button");
-          cancelBtn.type = "button";
-          cancelBtn.className = "btn btn-md btn-ghost";
-          cancelBtn.textContent = "Cancel";
-          cancelBtn.addEventListener("click", () => ctx.close(false));
-          const saveBtn = document.createElement("button");
-          saveBtn.type = "button";
-          saveBtn.className = "btn btn-md btn-confirm";
-          saveBtn.textContent = "Save";
+          // Disabled until the module list below has loaded: there is nothing valid to save yet.
+          const saveBtn = appendConfirmActions(container, {
+            confirmLabel: "Save",
+            onCancel: () => ctx.close(false),
+          });
           saveBtn.disabled = true;
-          actions.appendChild(cancelBtn);
-          actions.appendChild(saveBtn);
-          container.appendChild(actions);
 
           saveBtn.addEventListener("click", async () => {
             saveBtn.disabled = true;
@@ -421,45 +408,7 @@
         },
       });
 
-      contribute("popups", {
-        id: "new-project",
-        sourceType: "host",
-        title: "New project name",
-        size: 360,
-        mount(container, ctx) {
-          const body = document.createElement("div");
-          body.className = "popup-body";
-          const field = document.createElement("div");
-          field.className = "field";
-          const nameInput = document.createElement("input");
-          nameInput.className = "input";
-          nameInput.type = "text";
-          nameInput.placeholder = "my-game";
-          nameInput.autocomplete = "off";
-          field.appendChild(nameInput);
-          body.appendChild(field);
-          const errorEl = document.createElement("div");
-          errorEl.className = "field-hint";
-          errorEl.style.color = "var(--danger)";
-          errorEl.style.minHeight = "16px";
-          errorEl.style.marginTop = "6px";
-          body.appendChild(errorEl);
-          container.appendChild(body);
-
-          const create = async () => {
-            try {
-              const path = await invoke("create_project", { parentDir: ctx.target.parentDir, name: nameInput.value });
-              ctx.close(path);
-            } catch (err) {
-              errorEl.textContent = String(err);
-            }
-          };
-          appendConfirmActions(container, { confirmLabel: "Create", onCancel: () => ctx.close(null), onConfirm: create });
-          nameInput.addEventListener("keydown", (e) => {
-            if (e.key === "Enter") create();
-          });
-        },
-      });
+      contributeNewProjectPopup();
 
       contribute("popups", {
         id: "about",
@@ -468,23 +417,17 @@
         size: 320,
         mount(container, ctx) {
           const body = document.createElement("div");
-          body.className = "popup-body";
-          body.style.textAlign = "center";
-          body.style.padding = "8px 16px 20px";
+          body.className = "popup-body popup-about";
           const img = document.createElement("img");
           img.src = "la-logo.svg";
           img.alt = "";
-          img.style.height = "48px";
-          img.style.marginBottom = "12px";
           body.appendChild(img);
           const name = document.createElement("div");
-          name.style.fontSize = "15px";
-          name.style.fontWeight = "600";
+          name.className = "popup-about-name";
           name.textContent = "LowArc Studio";
           body.appendChild(name);
           const version = document.createElement("div");
           version.className = "field-hint";
-          version.style.marginTop = "4px";
           version.textContent = (ctx.target && ctx.target.version) || "";
           body.appendChild(version);
           container.appendChild(body);
@@ -584,8 +527,8 @@
       // confirm-close-dirty above, just for "the window itself is about to close" rather than one
       // tab. target is { message, canSave }: canSave is false when the only unsaved work is an
       // open Draft (nothing here for a Save button to write — Commit/Revert are its resolutions,
-      // not this popup's). Resolves "save" | "discard" | false, one 3-button row hand-built here
-      // instead of via appendConfirmActions (which only ever does Cancel + one other button).
+      // not this popup's). Resolves "save" | "discard" | false. This is the row that
+      // made appendPopupActions take a list rather than a fixed Cancel-plus-one pair.
       contribute("popups", {
         id: "confirm-close-app",
         sourceType: "host",
@@ -597,33 +540,12 @@
           body.textContent = ctx.target.message;
           container.appendChild(body);
 
-          const actions = document.createElement("div");
-          actions.className = "popup-actions";
-
-          const cancelBtn = document.createElement("button");
-          cancelBtn.type = "button";
-          cancelBtn.className = "btn btn-md btn-ghost";
-          cancelBtn.textContent = "Cancel";
-          cancelBtn.addEventListener("click", () => ctx.close(false));
-          actions.appendChild(cancelBtn);
-
-          const discardBtn = document.createElement("button");
-          discardBtn.type = "button";
-          discardBtn.className = "btn btn-md btn-danger";
-          discardBtn.textContent = "Close Anyway";
-          discardBtn.addEventListener("click", () => ctx.close("discard"));
-          actions.appendChild(discardBtn);
-
-          if (ctx.target.canSave) {
-            const saveBtn = document.createElement("button");
-            saveBtn.type = "button";
-            saveBtn.className = "btn btn-md btn-confirm";
-            saveBtn.textContent = "Save & Close";
-            saveBtn.addEventListener("click", () => ctx.close("save"));
-            actions.appendChild(saveBtn);
-          }
-
-          container.appendChild(actions);
+          appendPopupActions(container, [
+            { label: "Cancel", onClick: () => ctx.close(false) },
+            { label: "Close Anyway", variant: "danger", onClick: () => ctx.close("discard") },
+            // Dropped entirely rather than disabled when there is nothing a Save could write.
+            ctx.target.canSave && { label: "Save & Close", variant: "confirm", onClick: () => ctx.close("save") },
+          ]);
         },
       });
 

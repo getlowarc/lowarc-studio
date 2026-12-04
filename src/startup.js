@@ -162,60 +162,7 @@ async function loadRecents() {
 initTooltips();
 initWindowControls();
 
-contribute("popups", {
-  id: "new-project",
-  sourceType: "host",
-  title: "New project name",
-  size: 360,
-  mount(container, ctx) {
-    const body = document.createElement("div");
-    body.className = "popup-body";
-    const field = document.createElement("div");
-    field.className = "field";
-    const nameInput = document.createElement("input");
-    nameInput.className = "input";
-    nameInput.type = "text";
-    nameInput.placeholder = "my-game";
-    nameInput.autocomplete = "off";
-    field.appendChild(nameInput);
-    body.appendChild(field);
-    const errorEl = document.createElement("div");
-    errorEl.className = "field-hint";
-    errorEl.style.color = "var(--danger)";
-    errorEl.style.minHeight = "16px";
-    errorEl.style.marginTop = "6px";
-    body.appendChild(errorEl);
-    container.appendChild(body);
-
-    const actions = document.createElement("div");
-    actions.className = "popup-actions";
-    const cancelBtn = document.createElement("button");
-    cancelBtn.type = "button";
-    cancelBtn.className = "btn btn-md btn-ghost";
-    cancelBtn.textContent = "Cancel";
-    cancelBtn.addEventListener("click", () => ctx.close(null));
-    const createBtn = document.createElement("button");
-    createBtn.type = "button";
-    createBtn.className = "btn btn-md btn-confirm";
-    createBtn.textContent = "Create";
-    actions.appendChild(cancelBtn);
-    actions.appendChild(createBtn);
-    container.appendChild(actions);
-
-    const create = async () => {
-      try {
-        const projectPath = await invoke("create_project", { parentDir: ctx.target.parentDir, name: nameInput.value });
-        ctx.close(projectPath);
-      } catch (err) {
-        errorEl.textContent = String(err);
-      }
-    };
-    createBtn.addEventListener("click", create);
-    nameInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") create();
-    });
-  },
-});
+contributeNewProjectPopup();
 
 document.getElementById("new-project").addEventListener("click", async () => {
   const parentDir = await openDialog({ directory: true, title: "Choose a folder for the new project" });

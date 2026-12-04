@@ -485,6 +485,55 @@
   line-height: 1.5;
 }
 
+/* Two stacked fields in a popup. .field's own `gap` spaces a label from its input; this is the
+   space between one whole field and the next, which the run-config popup was setting inline. */
+.popup-body .field + .field {
+  margin-top: 16px;
+}
+
+/* A field whose control sits beside a button rather than under a label: run-config's entry file
+   with its Browse. The input takes the remaining width, which is the arrangement, not a tweak. */
+.field-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.field-row .input {
+  flex: 1;
+}
+
+/* "This failed to load" text, for the two places that catch a mount() throwing: a popup's body
+   (showPopup) and a host panel's frame (plugin-hosting). Both built it inline, and differently --
+   one had padding, the other relied on .popup-body for it. Same failure, so now the same look. */
+.mount-error {
+  color: var(--danger);
+  padding: 12px;
+}
+
+/* The About dialog, which is the one popup whose body is a centred block rather than rows of
+   controls. Every rule here was an inline style in menus.js, including a 15px product name that
+   TYP-1 does not have -- off the scale and invisible to a stylesheet sweep, which is the argument
+   for this class. 14px with the weight already on it carries the same emphasis (TYP-2). */
+.popup-about {
+  text-align: center;
+  padding: 8px 16px 20px;
+}
+
+.popup-about img {
+  height: 48px;
+  margin-bottom: 12px;
+}
+
+.popup-about-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.popup-about .field-hint {
+  margin-top: 4px;
+}
+
 .popup-actions {
   flex: none;
   display: flex;

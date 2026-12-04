@@ -14,28 +14,42 @@ const CHECKMARK_SVG = '<svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.
 // host-side Remove control has no such excuse, so it lives here once.
 const DELETE_SVG = '<svg viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>';
 
-// Appends a .popup-actions row with a Cancel button plus one other action button, the shape most
-// simple popups need: a delete or discard confirmation, a create-with-validation form's
-// Cancel and Create pair. Returns the
-// confirm button so a caller needing more than a bare click listener (new-project's own async
-// validation, triggered by Enter in its input too; see menus.js) can hold onto it.
-function appendConfirmActions(container, { cancelLabel = "Cancel", confirmLabel, confirmVariant = "confirm", onCancel, onConfirm } = {}) {
+// Appends a popup's .popup-actions row. buttons is [{label, variant, onClick}] in the order they
+// should read left to right, and a falsy entry is skipped so a conditional button can be written
+// inline (see confirm-close-app's Save, which only exists when there's something to save).
+// `variant` is a .btn-* suffix, defaulting to ghost: the leftmost button in every one of these
+// rows is the way out, and the way out is never the emphasised one.
+//
+// Returns the created buttons, in the same order, for the callers that need to keep hold of one:
+// run-config's Save starts disabled until its module list has loaded, and new-project's Create is
+// also triggered by Enter in its name input.
+//
+// Three rows were hand-built before this took more than two buttons -- startup.js's new-project,
+// run-config (which needed the disabled Save) and confirm-close-app (which needed three). Only
+// the third had a reason the helper couldn't have met.
+function appendPopupActions(container, buttons) {
   const actions = document.createElement("div");
   actions.className = "popup-actions";
-  const cancelBtn = document.createElement("button");
-  cancelBtn.type = "button";
-  cancelBtn.className = "btn btn-md btn-ghost";
-  cancelBtn.textContent = cancelLabel;
-  if (onCancel) cancelBtn.addEventListener("click", onCancel);
-  const confirmBtn = document.createElement("button");
-  confirmBtn.type = "button";
-  confirmBtn.className = `btn btn-md btn-${confirmVariant}`;
-  confirmBtn.textContent = confirmLabel;
-  if (onConfirm) confirmBtn.addEventListener("click", onConfirm);
-  actions.appendChild(cancelBtn);
-  actions.appendChild(confirmBtn);
+  const created = (buttons || []).filter(Boolean).map(({ label, variant = "ghost", onClick }) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `btn btn-md btn-${variant}`;
+    btn.textContent = label;
+    if (onClick) btn.addEventListener("click", onClick);
+    actions.appendChild(btn);
+    return btn;
+  });
   container.appendChild(actions);
-  return confirmBtn;
+  return created;
+}
+
+// The two-button case, which is most of them: a Cancel plus one other action. Returns just the
+// confirm button, since that's the only one a caller has ever wanted to hold onto.
+function appendConfirmActions(container, { cancelLabel = "Cancel", confirmLabel, confirmVariant = "confirm", onCancel, onConfirm } = {}) {
+  return appendPopupActions(container, [
+    { label: cancelLabel, variant: "ghost", onClick: onCancel },
+    { label: confirmLabel, variant: confirmVariant, onClick: onConfirm },
+  ])[1];
 }
 
 // Also matches .searchbar[data-open] (the header's command-center search, see initSearchbar
@@ -775,8 +789,7 @@ function showPopup(id, target) {
       contribution.mount(box, { close, target, header, onClose: (fn) => cleanupFns.push(fn) });
     } catch (err) {
       const errorBody = document.createElement("div");
-      errorBody.className = "popup-body";
-      errorBody.style.color = "var(--danger)";
+      errorBody.className = "popup-body mount-error";
       errorBody.textContent = `This popup failed to load: ${err}`;
       box.appendChild(errorBody);
       showToast({ variant: "error", message: `Popup "${id}" failed to render: ${err}`, source: contribution.pluginId || null });
@@ -1143,6 +1156,59 @@ function contributeIframePopup(id, { title, forwardEvents }) {
       );
       ctx.onClose(() => {
         unlistenPromises.forEach((p) => p.then((unlisten) => unlisten()));
+      });
+    },
+  });
+}
+
+// Registered by BOTH windows that can create a project: the startup window (startup.js) and the
+// editor's File menu (menus.js). It was a near-identical copy in each, which is how one of them
+// came to still be hand-building its action row after the other had moved to the helper -- half a
+// conversion, which is worse than neither. They are separate documents with no module system, but
+// both load primitives.js, so this is the shared place, the same reason createManagerPage lives
+// here for modules.html and plugins.html.
+//
+// relayableInvoke rather than a bare invoke: identical from a top-level document, and correct if
+// this ever mounts inside a popup iframe, where plain invoke() hangs forever on WebView2.
+//
+// Resolves the new project's absolute path, or null if cancelled.
+function contributeNewProjectPopup() {
+  contribute("popups", {
+    id: "new-project",
+    sourceType: "host",
+    title: "New project name",
+    size: 360,
+    mount(container, ctx) {
+      const body = document.createElement("div");
+      body.className = "popup-body";
+      const field = document.createElement("div");
+      field.className = "field";
+      const nameInput = document.createElement("input");
+      nameInput.className = "input";
+      nameInput.type = "text";
+      nameInput.placeholder = "my-game";
+      nameInput.autocomplete = "off";
+      field.appendChild(nameInput);
+      body.appendChild(field);
+      // Holds its own height whether or not it has text, so the popup doesn't jump when a name
+      // turns out to be taken. That reservation is why it is a class and not just coloured text.
+      const errorEl = document.createElement("div");
+      errorEl.className = "field-error";
+      body.appendChild(errorEl);
+      container.appendChild(body);
+
+      // Backend-validated, not validated here: the name has to be legal for the filesystem and
+      // not already taken, and only create_project knows both. So the error arrives by failure.
+      const create = async () => {
+        try {
+          ctx.close(await relayableInvoke("create_project", { parentDir: ctx.target.parentDir, name: nameInput.value }));
+        } catch (err) {
+          errorEl.textContent = String(err);
+        }
+      };
+      appendConfirmActions(container, { confirmLabel: "Create", onCancel: () => ctx.close(null), onConfirm: create });
+      nameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") create();
       });
     },
   });
