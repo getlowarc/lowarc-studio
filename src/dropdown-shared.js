@@ -66,6 +66,23 @@ function createLowarcDropdown(options, value, onChange) {
     root.dataset.open = "false";
   });
 
+  // KEY-2: a surface that can be opened handles Escape. A plugin lives in its own document, so
+  // there is no ordering to respect here -- the host's handler cannot see inside the iframe, and
+  // this one cannot see out. Focus goes back to the trigger because the option holding it is about
+  // to be display:none, which the browser answers by moving focus to <body>.
+  root.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || root.dataset.open !== "true") return;
+    e.stopPropagation();
+    trigger.focus();
+    root.dataset.open = "false";
+  });
+
+  // Tab out of the last option left the menu open with focus elsewhere. A null relatedTarget is a
+  // mouse press whose click has not fired yet, or the window losing focus; neither should close it.
+  root.addEventListener("focusout", (e) => {
+    if (e.relatedTarget && !root.contains(e.relatedTarget)) root.dataset.open = "false";
+  });
+
   root.appendChild(trigger);
   root.appendChild(menu);
   return root;

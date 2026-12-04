@@ -57,10 +57,22 @@ function appendConfirmActions(container, { cancelLabel = "Cancel", confirmLabel,
 // one of the data-attribute-driven primitives above, but shares the same open/closed convention
 // and needs to close from the same triggers: an outside click, Escape, and focus moving into a
 // plugin iframe (see editor.html's iframe focus listener).
+// Returns whether it actually closed something, which is what lets the one Escape handler below
+// stop at the innermost open surface instead of dismissing everything at once (KEY-2a).
 function closeAllDropdowns(except) {
+  let closed = false;
   document.querySelectorAll('[data-dropdown][data-open="true"], .searchbar[data-open="true"]').forEach((el) => {
-    if (el !== except) el.dataset.open = "false";
+    if (el === except) return;
+    // Focus is about to be inside a display:none subtree, which the browser resolves by moving it
+    // to <body> -- so hand it back to the trigger the user opened rather than to nowhere (KEY-4).
+    // Deliberately keyed on [data-dropdown-trigger], which the searchbar does not have: its own
+    // input is never hidden, and re-focusing it would re-open it through initSearchbar's focus
+    // handler, so Escape would never close it.
+    if (el.contains(document.activeElement)) el.querySelector("[data-dropdown-trigger]")?.focus();
+    el.dataset.open = "false";
+    closed = true;
   });
+  return closed;
 }
 
 function updateMultiselectSummary(el, valueEl) {
@@ -97,6 +109,15 @@ function initDropdowns(root = document) {
       const willOpen = el.dataset.open !== "true";
       closeAllDropdowns(el);
       el.dataset.open = willOpen ? "true" : "false";
+    });
+
+    // Tab from the last option walked straight into the page behind the open menu and left it
+    // open, with focus somewhere else entirely. Only a focus move to a real element outside this
+    // dropdown closes it: a null relatedTarget is either a mouse press, whose own click has not
+    // fired yet, or the whole window losing focus, and closing on either would eat the click or
+    // shut the menu behind the user's back.
+    el.addEventListener("focusout", (e) => {
+      if (e.relatedTarget && !el.contains(e.relatedTarget)) el.dataset.open = "false";
     });
 
     menu.addEventListener("click", (e) => {
@@ -138,9 +159,8 @@ document.addEventListener("click", (e) => {
   if (!e.target.closest("[data-dropdown]") && !e.target.closest(".searchbar")) closeAllDropdowns();
 });
 
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeAllDropdowns();
-});
+// Escape is not handled here. There is exactly one Escape handler in this document and it owns the
+// order of every dismissable surface -- search for KEY-2 below.
 
 function initNumericInputs(root = document) {
   root.querySelectorAll(".numeric-input").forEach((el) => {
@@ -815,11 +835,30 @@ function showPopup(id, target) {
   });
 }
 
-// Only the TOP popup reacts to Escape, and closeOnBackdrop/closeOnEscape are read independently per
+// KEY-2 and KEY-2a: one Escape, one surface. This is the only Escape handler in the host document,
+// and it dismisses the innermost open thing and then stops: an open control, then a menu, then the
+// top popup.
+//
+// There were three independent handlers before -- the dropdowns' own, the menu bar's, and this one
+// -- every one of them unconditional on the same keypress, so all three ran on every Escape. That
+// was not a live bug only because nothing in the app nests yet: no popup anywhere contains a
+// dropdown or opens a menu, and every surface that does contain dropdowns (Settings, the two
+// managers) is an iframe, whose keydown never reaches this document at all. The order KEY-2 states
+// was intent rather than behaviour, and the first popup to hold a dropdown would have thrown away
+// whatever the user had typed into it to dismiss the dropdown.
+//
+// closeFloatingMenu/closeAllMenus are guarded because menus.js is loaded by the editor document
+// only (the same guarded-global pattern as reapplyTheme), and the other pages have no menu tier.
+// The lookups resolve at keypress time, long after every script has run.
+//
+// Only the TOP popup reacts, and closeOnBackdrop/closeOnEscape are read independently per
 // contribution rather than coupled, so a dialog that disables backdrop-click doesn't also lose its
 // only other way out.
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
+  if (closeAllDropdowns()) return;
+  if (typeof closeFloatingMenu === "function" && closeFloatingMenu()) return;
+  if (typeof closeAllMenus === "function" && closeAllMenus()) return;
   const top = topPopup();
   if (top && top.closeOnEscape) top.close(null);
 });

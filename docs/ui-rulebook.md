@@ -422,6 +422,13 @@ as a tree row at 160px. Use a word where there is room. Do not pair them.
 **KEY-2.** Escape dismisses the topmost dismissable surface, in this order: floating menu, then
 popup, then a panel's own transient state. A surface that can be opened handles Escape.
 
+**KEY-2a.** A control that opens - a dropdown, a searchbar - sits above all three, because it opens
+*inside* one of them. Escape closes the control and leaves the surface holding it alone.
+
+**KEY-2b.** One document, one Escape handler. The order above is a decision about which single
+surface closes, so it cannot be spread across the surfaces themselves: each one would only know
+that it is open, never that something nearer the user is open too.
+
 **KEY-3.** Tab order follows reading order. No positive `tabindex`.
 
 **KEY-4.** Focus is always visible. Never remove an outline without replacing it.
@@ -562,6 +569,7 @@ writing its rule here first.
 - [ ] Status is a dot or a word, not both (STA-6)
 - [ ] State is `is-`/`has-` classes, not inline styles or `hidden` (STA-4, STA-5)
 - [ ] A toggle button's `is-active` and its `aria-pressed` are written together (STA-2a)
+- [ ] Escape is handled in the document's one handler, not in the new surface (KEY-2b)
 - [ ] Escape dismisses anything you made dismissable (KEY-2)
 - [ ] Nothing reachable by hover alone (GRD-7)
 - [ ] Labels are Title Case, sentences are sentence case (WRD-1)

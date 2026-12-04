@@ -36,11 +36,17 @@
       // that a locally-anchored dropdown could run off of.
       const MENU_IDS = ["file-menu", "edit-menu", "view-menu", "run-menu", "help-menu"];
 
+      // Returns whether any menu was actually open, for the one Escape handler in primitives.js
+      // (KEY-2a); callers that just want everything shut can ignore it.
       function closeAllMenus() {
+        let closed = false;
         MENU_IDS.forEach((id) => {
-          document.getElementById(id).classList.remove("is-open");
+          const menu = document.getElementById(id);
+          if (menu.classList.contains("is-open")) closed = true;
+          menu.classList.remove("is-open");
           document.getElementById(`${id}-trigger`).setAttribute("aria-expanded", "false");
         });
+        return closed;
       }
 
       MENU_IDS.forEach((id) => {
@@ -80,12 +86,9 @@
       });
 
       document.addEventListener("click", closeAllMenus);
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          closeAllMenus();
-          closeFloatingMenu();
-        }
-      });
+      // Escape is handled in one place for the whole document, in the order KEY-2 states; see the
+      // KEY-2 handler in primitives.js. A handler here as well is how one keypress came to dismiss
+      // a menu, a dropdown and a popup at the same time.
 
       document.querySelectorAll(".menu-dropdown-item:not(:disabled)").forEach((btn) => {
         btn.addEventListener("click", closeAllMenus);
@@ -101,11 +104,12 @@
       let floatingMenuResolve = null;
 
       function closeFloatingMenu(result) {
-        if (!floatingMenuResolve) return;
+        if (!floatingMenuResolve) return false;
         const resolve = floatingMenuResolve;
         floatingMenuResolve = null;
         document.getElementById("floating-menu").classList.remove("is-open");
         resolve(result === undefined ? null : result);
+        return true;
       }
 
       // Every "click outside closes it" overlay this document has, called together: not just
