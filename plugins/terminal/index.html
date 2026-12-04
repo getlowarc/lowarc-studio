@@ -29,10 +29,23 @@
   #terminal-empty.is-visible { display: flex; }
 
   /* The "+"/"..." new-instance controls live in the host's own console header, not here: this
-     sidebar is only the instance list, per the same VS Code-style split Nolan asked for. */
+     sidebar is only the instance list, per the same VS Code-style split Nolan asked for.
+
+     PAN-3: 160px is the width this column PREFERS, not one it requires. The console is a panel and
+     its width is whatever is left of the window once the sidebar and inspector have taken theirs,
+     so there is no width here to assume. Measured without the max-width: at a 120px console the
+     terminal itself was 0px wide and this list still held all 160 -- the secondary column winning
+     over the thing the panel is for. The rows inside already clip with an ellipsis (ROW-4), so
+     nothing in here needs 160px.
+
+     max-width rather than flex-shrink, because .terminal-main's basis is 0 (flex: 1): it has
+     nothing to give up, so a deficit falls entirely on this column either way, and a share is what
+     actually stops it eating the terminal. 160px is 40% of a 400px console, so at any console wide
+     enough to matter this is still exactly 160. */
   .terminal-sidebar {
     flex: none;
     width: 160px;
+    max-width: 40%;
     border-left: 1px solid var(--border);
     overflow-y: auto;
     font-size: 12px;

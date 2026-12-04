@@ -82,9 +82,14 @@
   .trace-entry .module-name { color: var(--cyan); }
   .trace-entry .module-duration { color: var(--fg-dim); }
 
+  /* PAN-3, same pairing and same reasoning as the Terminal's own instance list: 260px is the width
+     this column prefers, and the console's width is whatever the window has left over, so it is not
+     a width to assume. Measured without the max-width: at a 300px console the trace area was 40px
+     and this held 260. 40% is the same share the Terminal uses. */
   .debugger-sidebar {
     flex: none;
     width: 260px;
+    max-width: 40%;
     border-left: 1px solid var(--border);
     display: flex;
     flex-direction: column;
