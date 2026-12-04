@@ -41,6 +41,26 @@
 
   --accent: var(--cyan);
 
+  /* Elevation. COL-3: these were nine rgba(0,0,0,...) literals spread over primitives.css,
+     node-graph and media-viewer, at six different depth/alpha combinations for what is really
+     three heights off the page. Whole box-shadow values rather than a shadow COLOUR token,
+     because the blur and offset drifted apart exactly the way the alpha did.
+       Not themed. A shadow is the absence of light rather than a colour from the palette, so it
+     stays black in every theme and only the page under it changes. THEME_TOKENS in theme.js is
+     the list a theme can override, and these are deliberately not on it. */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);   /* resting above the page: a node, a thumbnail, a tooltip */
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);  /* floating over it: menus, toasts */
+  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.5);  /* over everything: the popup */
+
+  /* The dimmer behind a popup. */
+  --scrim: rgba(0, 0, 0, 0.5);
+
+  /* The welcome screen's bolt. Flat black on purpose and in both themes -- semi-transparent black
+     always reads as a shade darker than whatever is under it, where a foreground token is
+     deliberately LIGHTER than a dark page and would turn the watermark into a glow. See the note
+     at main::before in index.html. */
+  --watermark: #000;
+
   /* The one monospace stack every page that shows code/paths/commands should use. Was three
      independent copies of the same literal font-family list (primitives.css, editor.html) plus a
      fourth spot (settings.html) referencing a --font-mono that was never actually defined anywhere,

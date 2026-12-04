@@ -95,7 +95,7 @@
     background: var(--bg-raised);
     border: 1px solid var(--border);
     border-radius: 4px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--shadow-sm);
     box-sizing: border-box;
     font-size: 12px;
     font-weight: 600;
@@ -114,7 +114,7 @@
   }
   .ng-node.is-selected {
     border-color: var(--cyan);
-    box-shadow: 0 0 0 1px var(--cyan), 0 2px 8px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 0 0 1px var(--cyan), var(--shadow-sm);
   }
   /* Hovering a connected-node row in the Inspector's Input/Output list: a lighter, temporary
      "here it is" versus the persistent cyan selection styling above. An outline (not a border

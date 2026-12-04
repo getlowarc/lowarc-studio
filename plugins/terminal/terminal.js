@@ -23,6 +23,18 @@ let configuredScrollback = 1000;
 // instance, not cryptographically unguessable, and a sandboxed iframe without allow-same-origin
 // is an untested enough environment for the Web Crypto API that a fallback is worth having rather
 // than finding out live that instance creation silently breaks.
+// xterm's theme takes colour values, not CSS variables, so the palette has to be read out and
+// handed over -- the same situation Monaco is in, and COL-2 allows a literal here as a fallback
+// BEHIND the token, never alone. The shape check is for xterm's benefit: an unresolved variable
+// reads back as "" and a malformed one would be taken literally.
+//
+// Read once, when the terminal is constructed. Switching theme afterwards does not recolour an
+// open terminal -- it did not before either, when these two were hardcoded.
+function themeColor(name, fallback) {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return /^#[0-9a-f]{3,8}$/i.test(value) ? value : fallback;
+}
+
 function makeSessionId() {
   if (window.crypto && typeof window.crypto.randomUUID === "function") {
     try {
@@ -135,7 +147,7 @@ function createInstance(shell) {
     fontSize: configuredFontSize,
     scrollback: configuredScrollback,
     fontFamily: "Consolas, 'Cascadia Mono', Menlo, monospace",
-    theme: { background: "#1e1e1e", foreground: "#d4d4d4" },
+    theme: { background: themeColor("--bg", "#1e1e1e"), foreground: themeColor("--fg", "#d4d4d4") },
   });
   const fitAddon = new FitAddon.FitAddon();
   term.loadAddon(fitAddon);
