@@ -309,7 +309,7 @@
   font-size: 14px;
   background: var(--bg-raised);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 4px;
   color: var(--fg);
   padding: 8px 10px;
   width: 100%;
@@ -338,7 +338,7 @@
   align-items: stretch;
   background: var(--bg-raised);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 4px;
   overflow: hidden;
   width: fit-content;
 }
@@ -493,7 +493,7 @@
   font-size: 14px;
   background: var(--bg-raised);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 4px;
   color: var(--fg);
   padding: 8px 10px;
   cursor: pointer;
@@ -546,7 +546,7 @@
   z-index: 20;
   background: var(--bg-raised);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 4px;
   max-height: 240px;
   overflow-y: auto;
@@ -599,7 +599,12 @@
 .progress {
   position: relative;
   height: 8px;
-  border-radius: 999px;
+  /* Was 999px. SHP-1's 4px is what it should be, but note this does NOT stop being a pill: the
+     track is 8px tall, so a 4px radius is exactly half its short side and still fully rounds it.
+     SHP-1 and SHP-3 cannot both be satisfied by anything 8px or thinner -- the one value SHP-1
+     allows is the value SHP-3 bans. 4px here because it is the allowed value and the look does not
+     change; the rule gap is recorded in the conversion guide. */
+  border-radius: 4px;
   background: var(--bg-raised);
   border: 1px solid var(--border);
   overflow: hidden;

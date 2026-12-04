@@ -69,7 +69,7 @@
   height: 16px;
   flex: none;
   color: var(--fg-dim);
-  border-radius: 3px;
+  border-radius: 4px;
   transition: transform 0.15s ease;
 }
 
@@ -119,7 +119,7 @@
   cursor: pointer;
   display: none;
   padding: 2px;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 .searchbar-clear:hover {
@@ -152,7 +152,7 @@
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 4px 4px 0;
   font-size: 14px;
   color: var(--fg-dim);
   cursor: pointer;
@@ -196,7 +196,11 @@
    runs, so the same two rules work for every reorderable strip in the app. */
 .reorder-indicator {
   background: var(--cyan);
-  border-radius: 1px;
+  /* No radius, rather than the 1px it had, which was not an allowed value. The indicator is 2px
+     on its thin axis (.is-x/.is-y below), so every radius SHP-1 allows fully rounds it -- same
+     conflict as .progress. 0 keeps the square ends it already had; 4px would have turned a hairline
+     into a visible lozenge. */
+  border-radius: 0;
   flex: none;
   align-self: stretch;
   pointer-events: none;
@@ -290,7 +294,7 @@
   background: var(--bg-raised);
   border: 1px solid var(--border);
   border-left: 3px solid var(--fg-dim);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 10px 10px 10px 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   opacity: 1;
@@ -358,7 +362,7 @@
   cursor: pointer;
   color: var(--fg-dim);
   padding: 2px;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 .toast-close:hover {
   background: var(--bg-hover);
@@ -535,7 +539,7 @@
   min-width: 180px;
   background: var(--bg-raised);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 4px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   z-index: 50;
@@ -626,7 +630,7 @@
   min-width: 180px;
   background: var(--bg-raised);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 4px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
@@ -842,7 +846,7 @@
 .detail-tab-panel pre {
   background: var(--bg-raised);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 10px 12px;
   overflow-x: auto;
   margin: 0 0 12px;
