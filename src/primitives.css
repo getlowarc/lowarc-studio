@@ -383,6 +383,13 @@
    .popup-body scrolls (flex:1 + min-height:0 is what makes a flex child able to shrink and scroll
    instead of pushing the container taller) so the header and action buttons stay on screen. */
 
+/* STA-5: the base is display:none and showPopup() used to write `display: flex` inline onto every
+   backdrop it built. The class says the same thing without the caller having to know that a
+   backdrop centres its popup with flex. */
+.popup-backdrop.is-visible {
+  display: flex;
+}
+
 .popup-backdrop {
   position: fixed;
   inset: 0;
@@ -690,6 +697,11 @@
    (.sidebar-nav/.sidebar-tab) plus a right detail pane, both scrolling independently. Consolidated
    here after the third copy of this exact CSS showed up (Modules and Plugins pages each had their
    own near-identical block): one definition instead of three drifting slowly apart. */
+/* The install bar sits above the list; its margin was written inline where it is created. */
+.manage-list > .progress {
+  margin: 0 0 12px;
+}
+
 .manage-list {
   width: 240px;
   flex: none;

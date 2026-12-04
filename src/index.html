@@ -91,6 +91,19 @@
 
       main h1,
       main .recent-list,
+      /* STA-5. Hidden until the lists have actually been read: startup.js wrote an inline
+         display on both, and "" for the shown case, which meant the JS had to know that an
+         .empty-state is a block. */
+      #pinned-empty,
+      #recents-empty {
+        display: none;
+      }
+
+      #pinned-empty.is-visible,
+      #recents-empty.is-visible {
+        display: block;
+      }
+
       main .empty-state {
         position: relative;
         z-index: 1;
@@ -195,12 +208,12 @@
       <div class="recent-section" id="pinned-section">
         <h1>Pinned</h1>
         <div id="pinned-list" class="recent-list"></div>
-        <div class="empty-state" id="pinned-empty" style="display: none">No pinned projects yet.</div>
+        <div class="empty-state" id="pinned-empty">No pinned projects yet.</div>
       </div>
       <div class="recent-section" id="recents-section">
         <h1>Recents</h1>
         <div id="recent-list" class="recent-list"></div>
-        <div class="empty-state" id="recents-empty" style="display: none">No recent projects yet — create or open one to get started.</div>
+        <div class="empty-state" id="recents-empty">No recent projects yet — create or open one to get started.</div>
       </div>
     </main>
     </div>

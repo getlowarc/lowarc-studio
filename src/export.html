@@ -21,6 +21,16 @@
         flex: 1;
       }
 
+      /* STA-5: the base was already display:none and appendLog() wrote display:block to reveal
+         it on the first line it appended. */
+      .export-log.is-visible {
+        display: block;
+      }
+
+      #export-progress {
+        width: 140px;
+      }
+
       .export-log {
         display: none;
         margin-top: 20px;
@@ -79,7 +89,7 @@
       <div class="page-header" style="border-bottom: none; border-top: 1px solid var(--border)">
         <div class="header-spacer"></div>
         <button type="button" class="btn btn-md btn-confirm" id="export-btn">Export</button>
-        <div class="progress" id="export-progress" style="width: 140px; display: none"><div class="progress-fill"></div></div>
+        <div class="progress" id="export-progress"><div class="progress-fill"></div></div>
       </div>
     </div>
 
@@ -107,7 +117,7 @@
       });
 
       function appendLog(message, isError) {
-        logEl.style.display = "block";
+        logEl.classList.add("is-visible");
         const line = document.createElement("div");
         if (isError) line.className = "is-error";
         line.textContent = message;
@@ -122,7 +132,7 @@
         exporting = active;
         exportBtn.disabled = active;
         if (active) {
-          progressEl.style.display = "";
+          progressEl.classList.add("is-visible");
           setProgress(progressEl, 0);
         }
       }
@@ -170,7 +180,7 @@
             appendLog(`Done — exported to ${payload.path}`);
             showToast({ variant: "success", message: "Export finished." });
           } else {
-            progressEl.style.display = "none";
+            progressEl.classList.remove("is-visible");
             (payload.errors || []).forEach((err) => appendLog(err, true));
             showToast({ variant: "error", message: "Export failed — see the log below." });
           }

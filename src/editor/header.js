@@ -177,7 +177,7 @@
       let unreadNotifications = 0;
 
       function updateBellBadge() {
-        document.getElementById("bell-badge").style.display = unreadNotifications > 0 ? "block" : "none";
+        document.getElementById("bell-badge").classList.toggle("is-visible", unreadNotifications > 0);
       }
 
       function formatNotificationTime(ms) {

@@ -33,7 +33,7 @@ function setStatus(text, isPaused) {
 function syncKindFields() {
   const kind = kindSelect.value;
   document.querySelectorAll("[data-fields-for]").forEach((el) => {
-    el.classList.toggle("is-hidden", el.dataset.fieldsFor !== kind);
+    el.classList.toggle("is-visible", el.dataset.fieldsFor === kind);
   });
 }
 kindSelect.addEventListener("change", syncKindFields);
@@ -58,7 +58,7 @@ function breakpointLabel(bp) {
 
 function renderBreakpoints() {
   breakpointList.querySelectorAll(".list-row").forEach((el) => el.remove());
-  breakpointEmpty.style.display = breakpoints.length ? "none" : "block";
+  breakpointEmpty.classList.toggle("is-visible", breakpoints.length === 0);
 
   breakpoints.forEach((bp, index) => {
     const row = document.createElement("div");
@@ -154,7 +154,7 @@ function escapeHtml(value) {
 }
 
 function appendFrame(trace) {
-  traceEmpty.style.display = "none";
+  traceEmpty.classList.remove("is-visible");
 
   const details = document.createElement("details");
   details.className = "trace-entry";
@@ -213,7 +213,7 @@ function appendFrame(trace) {
 
 document.getElementById("clear-trace-btn").addEventListener("click", () => {
   traceLog.querySelectorAll(".trace-entry").forEach((el) => el.remove());
-  traceEmpty.style.display = "block";
+  traceEmpty.classList.add("is-visible");
 });
 
 document.getElementById("pause-resume-btn").addEventListener("click", () => {

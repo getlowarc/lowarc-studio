@@ -755,8 +755,7 @@ function showPopup(id, target) {
   return new Promise((resolve) => {
     const depth = popupStack.length;
     const backdrop = document.createElement("div");
-    backdrop.className = "popup-backdrop";
-    backdrop.style.display = "flex";
+    backdrop.className = "popup-backdrop is-visible";
     backdrop.style.zIndex = String(POPUP_Z_FLOOR + depth * 10);
 
     const box = document.createElement("div");
@@ -1569,7 +1568,7 @@ function createManagerPage(config) {
       btn.type = "button";
       btn.className = "sidebar-tab" + (item.id === selectedId ? " is-active" : "");
       btn.dataset.tabValue = item.id;
-      if (item.disabled) btn.style.opacity = "0.55";
+      if (item.disabled) btn.classList.add("is-disabled");
 
       const stack = document.createElement("div");
       const name = document.createElement("div");
@@ -1864,8 +1863,6 @@ function createManagerPage(config) {
   // not instant to copy.
   const progressEl = document.createElement("div");
   progressEl.className = "progress";
-  progressEl.style.margin = "0 0 12px";
-  progressEl.style.display = "none";
   progressEl.innerHTML = '<div class="progress-fill"></div>';
   document.querySelector(".manage-list").prepend(progressEl);
 
@@ -1887,7 +1884,7 @@ function createManagerPage(config) {
     if (!sourceDir) return;
 
     installing = true;
-    progressEl.style.display = "";
+    progressEl.classList.add("is-visible");
     setProgress(progressEl, 0);
 
     try {
@@ -1899,7 +1896,7 @@ function createManagerPage(config) {
       reportError(err);
     } finally {
       installing = false;
-      progressEl.style.display = "none";
+      progressEl.classList.remove("is-visible");
     }
   }
 

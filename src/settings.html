@@ -128,6 +128,16 @@
         background: var(--border);
         margin: 4px 2px;
       }
+
+      /* STA-5: there is no preset to delete until one is selected, which was an inline display
+         written from the selection handler. */
+      #delete-preset {
+        display: none;
+      }
+
+      #delete-preset.is-visible {
+        display: inline-flex;
+      }
     </style>
   </head>
   <body>
@@ -185,7 +195,7 @@
                 <input id="preset-name" class="input" type="text" placeholder="My theme" autocomplete="off" />
               </div>
               <button type="button" class="btn btn-md btn-confirm" id="save-preset">Save preset</button>
-              <button type="button" class="btn btn-md btn-danger" id="delete-preset" style="display: none">Delete preset</button>
+              <button type="button" class="btn btn-md btn-danger" id="delete-preset">Delete preset</button>
             </div>
           </div>
 
@@ -513,7 +523,7 @@
       function setActivePreset(name) {
         activePresetName = name;
         document.getElementById("preset-name").value = name || "";
-        document.getElementById("delete-preset").style.display = name ? "" : "none";
+        document.getElementById("delete-preset").classList.toggle("is-visible", Boolean(name));
       }
 
       async function persistThemeMode(mode) {

@@ -116,9 +116,19 @@
 
   .breakpoint-form { flex: none; border-top: 1px solid var(--border); padding: 8px; display: flex; flex-direction: column; gap: 10px; }
   /* .bp-field-group used to repeat .field's own three declarations, on five rows that already
-     carried .field as well. Only this is left. (STA-5 would rather this were is-visible against a
-     base of display:none; that inverts a JS condition, so it goes with the state pass.) */
-  .field.is-hidden { display: none; }
+     carried .field as well. Nothing is left: the is-hidden pair this file used to carry is now
+     .field[data-fields-for] in primitives-shared.css, the right polarity for STA-5. All five
+     conditional rows are marked by that attribute and none of them by a class: four carried
+     is-hidden and the fifth (moduleStart) carried nothing, because it happened to match the
+     select's default -- which is exactly the kind of state you cannot see in the markup. The
+     .field holding the kind select itself has no attribute, so it is untouched.
+       The two empty states below, in the same pass. They start shown because a debugger opens
+     with no breakpoints and no trace, and that is now said in the markup instead of being the
+     absence of an inline style. */
+  #trace-empty,
+  #breakpoint-empty { display: none; }
+  #trace-empty.is-visible,
+  #breakpoint-empty.is-visible { display: block; }
 </style>
 </head>
 <body>
@@ -135,14 +145,14 @@
         <span class="status-indicator" id="status-indicator"><span id="status-text">Idle</span></span>
       </div>
       <div class="trace-log" id="trace-log">
-        <div class="empty-state" id="trace-empty">Nothing to display</div>
+        <div class="empty-state is-visible" id="trace-empty">Nothing to display</div>
       </div>
     </div>
 
     <div class="debugger-sidebar">
       <div class="sidebar-section-title">Breakpoints</div>
       <div class="breakpoint-list" id="breakpoint-list">
-        <div class="empty-state" id="breakpoint-empty">Nothing to display</div>
+        <div class="empty-state is-visible" id="breakpoint-empty">Nothing to display</div>
       </div>
       <div class="breakpoint-form">
         <div class="field">
@@ -161,12 +171,12 @@
           <input type="text" class="input" id="bp-module-start-name" list="known-modules" />
         </div>
 
-        <div class="field is-hidden" data-fields-for="moduleError">
+        <div class="field" data-fields-for="moduleError">
           <label class="field-label" for="bp-module-error-name">Module ID</label>
           <input type="text" class="input" id="bp-module-error-name" list="known-modules" />
         </div>
 
-        <div class="field is-hidden" data-fields-for="logLevel">
+        <div class="field" data-fields-for="logLevel">
           <label class="field-label" for="bp-log-level">Severity</label>
           <select class="input" id="bp-log-level">
             <option value="error">Error</option>
@@ -177,12 +187,12 @@
           <input type="text" class="input" id="bp-log-level-module" list="known-modules" />
         </div>
 
-        <div class="field is-hidden" data-fields-for="frameCount">
+        <div class="field" data-fields-for="frameCount">
           <label class="field-label" for="bp-frame-count">Frame number</label>
           <input type="number" class="input" id="bp-frame-count" min="1" />
         </div>
 
-        <div class="field is-hidden" data-fields-for="jsonMatch">
+        <div class="field" data-fields-for="jsonMatch">
           <label class="field-label" for="bp-json-module">Module ID</label>
           <input type="text" class="input" id="bp-json-module" list="known-modules" />
           <label class="field-label" for="bp-json-path">JSON Pointer path</label>

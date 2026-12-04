@@ -51,8 +51,7 @@
           const startWidth = group0.getBoundingClientRect().width;
 
           el.classList.add("is-dragging");
-          document.body.style.cursor = "col-resize";
-          document.body.style.userSelect = "none";
+          document.body.classList.add("is-dragging-col");
 
           const onMove = (moveEvent) => {
             const delta = moveEvent.clientX - startX;
@@ -65,8 +64,7 @@
           const onUp = (upEvent) => {
             el.releasePointerCapture(upEvent.pointerId);
             el.classList.remove("is-dragging");
-            document.body.style.cursor = "";
-            document.body.style.userSelect = "";
+            document.body.classList.remove("is-dragging-col", "is-dragging-row");
             el.removeEventListener("pointermove", onMove);
             el.removeEventListener("pointerup", onUp);
             el.removeEventListener("pointercancel", onUp);
@@ -580,8 +578,7 @@
           const startSize = p.open ? (axis === "x" ? startRect.width : startRect.height) : 0;
 
           el.classList.add("is-dragging");
-          document.body.style.cursor = axis === "x" ? "col-resize" : "row-resize";
-          document.body.style.userSelect = "none";
+          document.body.classList.add(axis === "x" ? "is-dragging-col" : "is-dragging-row");
 
           const onMove = (moveEvent) => {
             const pos = axis === "x" ? moveEvent.clientX : moveEvent.clientY;
@@ -604,8 +601,7 @@
           const onUp = (upEvent) => {
             el.releasePointerCapture(upEvent.pointerId);
             el.classList.remove("is-dragging");
-            document.body.style.cursor = "";
-            document.body.style.userSelect = "";
+            document.body.classList.remove("is-dragging-col", "is-dragging-row");
             el.removeEventListener("pointermove", onMove);
             el.removeEventListener("pointerup", onUp);
             el.removeEventListener("pointercancel", onUp);

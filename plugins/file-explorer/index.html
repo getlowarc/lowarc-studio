@@ -86,15 +86,37 @@
   /* ---------- Draft Tool: bolted onto the explorer, not a separate panel. Stays fixed to the
      bottom same as .footer above it, a divider line between "browsing" and "reviewing". Hidden
      entirely when the draftTool setting is off. ---------- */
+  /* STA-5, and one state instead of six writes. The tool has two states -- a draft is open or
+     it is not -- and explorer.js expressed them by setting display on three elements from two
+     functions, which is the same fact written three times and able to drift twice. has-draft says
+     it once; which of the three panes that implies is this stylesheet's business.
+       .is-visible is the separate question of whether the tool is shown at all, which is a
+     setting rather than a draft state. */
   .draft-tool {
+    display: none;
     flex: none;
     border-top: 1px solid var(--border);
   }
-  .draft-open-form, .draft-summary {
+  .draft-tool.is-visible {
+    display: block;
+  }
+  .draft-open-form,
+  .draft-summary {
     padding: 10px 12px;
-    display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+  .draft-open-form {
+    display: flex;
+  }
+  .draft-tool.has-draft .draft-open-form {
+    display: none;
+  }
+  .draft-summary {
+    display: none;
+  }
+  .draft-tool.has-draft .draft-summary {
+    display: flex;
   }
   .draft-summary-label {
     font-size: 12px;
@@ -109,9 +131,12 @@
     display: none;
   }
   .draft-controls {
-    display: flex;
+    display: none;
     gap: 6px;
     padding: 0 12px 10px;
+  }
+  .draft-tool.has-draft .draft-controls {
+    display: flex;
   }
   .draft-controls .btn {
     flex: 1;
@@ -151,7 +176,7 @@
   <div class="tree" id="tree"></div>
   <div class="footer" id="footer"></div>
 
-  <div class="draft-tool" id="draft-tool" style="display: none">
+  <div class="draft-tool" id="draft-tool">
     <div class="draft-open-form" id="draft-open-form">
       <div class="field">
         <div class="field-label">Label</div>
@@ -164,11 +189,11 @@
       <button type="button" class="btn btn-sm btn-outline" id="open-draft-btn">Open Draft</button>
     </div>
 
-    <div class="draft-summary" id="draft-summary" style="display: none">
+    <div class="draft-summary" id="draft-summary">
       <div class="draft-summary-label" id="draft-summary-label"></div>
       <div class="draft-summary-description" id="draft-summary-description"></div>
     </div>
-    <div class="draft-controls" id="draft-controls" style="display: none">
+    <div class="draft-controls" id="draft-controls">
       <button type="button" class="btn btn-sm btn-danger" id="revert-btn">Revert</button>
       <button type="button" class="btn btn-sm btn-outline" id="commit-btn">Commit</button>
     </div>

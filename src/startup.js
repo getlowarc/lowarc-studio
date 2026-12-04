@@ -150,8 +150,8 @@ async function loadRecents() {
 
   // Both sections always show: an empty one gets a short standard "nothing here" line instead
   // of disappearing, so Pinned doesn't just vanish the moment nothing's pinned.
-  document.getElementById("pinned-empty").style.display = pinned.length ? "none" : "";
-  document.getElementById("recents-empty").style.display = recents.length ? "none" : "";
+  document.getElementById("pinned-empty").classList.toggle("is-visible", pinned.length === 0);
+  document.getElementById("recents-empty").classList.toggle("is-visible", recents.length === 0);
 
   renderRecentList(pinnedListEl, pinned, true);
   renderRecentList(recentListEl, recents, false);

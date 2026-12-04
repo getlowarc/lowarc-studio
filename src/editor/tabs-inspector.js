@@ -377,7 +377,7 @@
         const path = groupActiveFilePath[activeGroupId];
         const counts = path && draftDiffCounts[path];
         if (!counts || (!counts.added && !counts.removed)) {
-          el.style.display = "none";
+          el.classList.remove("is-visible");
           el.innerHTML = "";
           return;
         }
@@ -394,7 +394,7 @@
           removed.textContent = `-${lowarcFormatCompact(counts.removed)}`;
           el.appendChild(removed);
         }
-        el.style.display = "flex";
+        el.classList.add("is-visible");
       }
 
       function setDraftDiffStatus(diffCounts) {
@@ -471,7 +471,7 @@
 
         const path = groupActiveFilePath[groupId];
         const file = path ? openFiles.get(path) : null;
-        empty.style.display = file ? "none" : "flex";
+        empty.classList.toggle("is-visible", !file);
         if (file && file.iframe) {
           file.iframe.classList.add("is-active");
           file.iframe.contentWindow.postMessage({ type: "emit", event: "lowarc:activateFile", payload: { path } }, "*");

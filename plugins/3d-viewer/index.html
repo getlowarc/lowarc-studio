@@ -27,7 +27,13 @@
     color: var(--fg-dim);
     font-size: 12px;
   }
-  #unavailable.is-visible { display: flex; }
+  /* STA-5, and one state written once. "This viewer has no GPU at all" used to be three DOM
+     writes in showUnavailable() -- a class here, plus an inline display:none on the canvas and
+     another on the toolbar. The class sits on <body> because #toolbar is a sibling of #container,
+     not a child, so there is no closer element that is an ancestor of all three. */
+  body.is-unavailable #unavailable { display: flex; }
+  body.is-unavailable #canvas,
+  body.is-unavailable #toolbar { display: none; }
 
   #load-error {
     display: none;
@@ -40,7 +46,12 @@
     color: var(--fg-dim);
     font-size: 12px;
   }
-  #load-error.is-visible { display: flex; }
+  /* Same again for a per-file load error, which was a class on #load-error plus an inline
+     visibility on the canvas. The canvas goes invisible rather than display:none deliberately:
+     the engine's resize observer has to keep seeing a sized canvas, and a zero-sized one would
+     have to be reconfigured on the way back. */
+  #container.has-load-error #load-error { display: flex; }
+  #container.has-load-error #canvas { visibility: hidden; }
 </style>
 </head>
 <body>

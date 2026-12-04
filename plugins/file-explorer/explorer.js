@@ -590,15 +590,11 @@ function refreshAll() {
 // ---------- Draft Tool ----------
 
 function showDraftForm() {
-  document.getElementById("draft-open-form").style.display = "";
-  document.getElementById("draft-summary").style.display = "none";
-  document.getElementById("draft-controls").style.display = "none";
+  document.getElementById("draft-tool").classList.remove("has-draft");
 }
 
 function showOpenDraft(label, description) {
-  document.getElementById("draft-open-form").style.display = "none";
-  document.getElementById("draft-summary").style.display = "";
-  document.getElementById("draft-controls").style.display = "";
+  document.getElementById("draft-tool").classList.add("has-draft");
   document.getElementById("draft-summary-label").textContent = label;
   document.getElementById("draft-summary-description").textContent = description || "";
 }
@@ -741,7 +737,7 @@ window.lowarc.on("lowarc:settingsChanged", ({ key, value }) => {
   else if (key === "foldersFirst") configuredFoldersFirst = value !== "false";
   else if (key === "draftTool") {
     configuredDraftTool = value !== "false";
-    document.getElementById("draft-tool").style.display = configuredDraftTool ? "" : "none";
+    document.getElementById("draft-tool").classList.toggle("is-visible", configuredDraftTool);
   } else return;
   renderTree();
 });
@@ -754,7 +750,7 @@ if (root) {
     configuredShowHidden = (settings && settings.showHidden) === "true";
     configuredFoldersFirst = !(settings && settings.foldersFirst === "false");
     configuredDraftTool = !(settings && settings.draftTool === "false");
-    document.getElementById("draft-tool").style.display = configuredDraftTool ? "" : "none";
+    document.getElementById("draft-tool").classList.toggle("is-visible", configuredDraftTool);
     renderTree();
     refreshTotals();
   });

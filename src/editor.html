@@ -48,6 +48,25 @@
       }
 
       /* ---------- Menu Bar (also the window's caption row; see the grid-shell note above) ---- */
+      /* STA-5. A drag already had a state class -- the divider gets .is-dragging -- but the two
+         things the drag does to the whole window were written inline onto document.body instead,
+         in both drag handlers, which is four writes of one state. CSS cannot reach from a divider
+         up to body, so the body carries its own class; the axis is in the name because the cursor
+         is the one part that differs between a column and a row divider. */
+      body.is-dragging-col,
+      body.is-dragging-row {
+        -webkit-user-select: none;
+        user-select: none;
+      }
+
+      body.is-dragging-col {
+        cursor: col-resize;
+      }
+
+      body.is-dragging-row {
+        cursor: row-resize;
+      }
+
       .menu-bar {
         grid-area: menu;
         display: flex;
@@ -229,7 +248,10 @@
 
       /* Unread-notification dot on the bell — position:relative on .rail-item above is what this
          anchors against. */
+      /* STA-5. Hidden base, shown by class: header.js used to write display:block/none onto it,
+         which meant the JS carried the display value for a dot defined here. */
       .rail-badge {
+        display: none;
         position: absolute;
         top: 5px;
         right: 5px;
@@ -238,6 +260,10 @@
         border-radius: 50%;
         background: var(--danger);
         border: 1.5px solid var(--bg-raised);
+      }
+
+      .rail-badge.is-visible {
+        display: block;
       }
 
       /* ---------- Notification bell panel ---------- */
@@ -586,6 +612,19 @@
          isn't one-per-file any more): never bare text of its own any more, so this stays a plain
          block container; whichever child is actually showing manages its own sizing/centering.
          Positioned so the viewer frames below can stack inside it. */
+      /* STA-5. The class is in the markup because showActiveFile() -- the only thing that
+         toggles it -- never runs on a launch with no file open, so "no file yet" has to be the
+         declared starting state rather than the absence of one. EMP-1 is why that matters: a
+         viewport with nothing in it says so, and before this it only said so because nothing had
+         written an inline style onto it yet. */
+      .center-viewport > .empty-state-pane {
+        display: none;
+      }
+
+      .center-viewport > .empty-state-pane.is-visible {
+        display: flex;
+      }
+
       .center-viewport {
         flex: 1;
         min-height: 0;
@@ -645,10 +684,26 @@
         flex: 1;
       }
 
+      /* STA-5, both of these: plugin-hosting.js set display flex/none on them from the console's
+         active-tab handler. A control group that only exists for a session, and a Clear that only
+         exists for the run log, are states of this header -- the flex that lays them out when they
+         are there is not. */
       .console-session-controls {
-        display: flex;
+        display: none;
         align-items: center;
         gap: 2px;
+      }
+
+      .console-session-controls.is-visible {
+        display: flex;
+      }
+
+      #console-clear-run {
+        display: none;
+      }
+
+      #console-clear-run.is-visible {
+        display: inline-flex;
       }
 
       .console-header-divider {
@@ -917,6 +972,11 @@
         gap: 6px;
         font-variant-numeric: tabular-nums;
       }
+      /* STA-5: the base was already display:none and tabs-inspector.js wrote `display: flex` to
+         show it, so the one thing the stylesheet did not say was how it looks when it is there. */
+      .status-draft-diff.is-visible {
+        display: flex;
+      }
       .status-draft-diff-added {
         color: var(--success);
       }
@@ -1081,7 +1141,7 @@
              openNotificationPanel below), same as the two triggers under it. -->
         <button type="button" class="rail-item" id="bell-trigger" data-tooltip="Notifications" aria-label="Notifications">
           <svg viewBox="0 0 16 16" fill="none"><path d="M8 1.8c-2 0-3.5 1.6-3.5 3.6v2.1c0 .5-.2 1-.6 1.4l-.7.7c-.5.5-.1 1.4.6 1.4h8.4c.7 0 1.1-.9.6-1.4l-.7-.7c-.4-.4-.6-.9-.6-1.4V5.4c0-2-1.5-3.6-3.5-3.6Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" /><path d="M6.5 13.2a1.5 1.5 0 0 0 3 0" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" /></svg>
-          <span class="rail-badge" id="bell-badge" style="display: none"></span>
+          <span class="rail-badge" id="bell-badge"></span>
         </button>
 
         <!-- Flyouts for both of these render through the shared .floating-menu overlay (see
@@ -1110,7 +1170,7 @@
             <div class="tab-bar-tabs" id="tab-bar-tabs-0" data-tabs data-reorderable></div>
           </div>
           <div class="center-viewport" id="center-viewport-0">
-            <div class="empty-state empty-state-pane" id="center-viewport-empty-0">Nothing to display</div>
+            <div class="empty-state empty-state-pane is-visible" id="center-viewport-empty-0">Nothing to display</div>
           </div>
         </div>
         <div class="divider divider-col editor-group-divider" id="editor-group-divider"></div>
@@ -1119,7 +1179,7 @@
             <div class="tab-bar-tabs" id="tab-bar-tabs-1" data-tabs data-reorderable></div>
           </div>
           <div class="center-viewport" id="center-viewport-1">
-            <div class="empty-state empty-state-pane" id="center-viewport-empty-1">Nothing to display</div>
+            <div class="empty-state empty-state-pane is-visible" id="center-viewport-empty-1">Nothing to display</div>
           </div>
         </div>
       </div>
@@ -1150,7 +1210,7 @@
                activateConsoleTab(). New instance (default shell) and "new instance with a specific
                shell" are two different actions, not one dropdown-with-a-default, since the common
                case (default shell) should be a single click, not open-menu-then-pick. -->
-          <div class="console-session-controls" id="console-session-controls" style="display: none">
+          <div class="console-session-controls" id="console-session-controls">
             <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-confirm" id="console-new-session" data-tooltip="New Terminal" aria-label="New Terminal">
               <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
             </button>
@@ -1167,7 +1227,7 @@
                Terminal is a live shell, not a log, so clearing doesn't apply there at all): this
                is specifically for the one console tab with no plugin/UI of its own to put a Clear
                control in. -->
-          <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-warning" id="console-clear-run" data-tooltip="Clear" aria-label="Clear" style="display: none">
+          <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-warning" id="console-clear-run" data-tooltip="Clear" aria-label="Clear">
             <svg viewBox="0 0 16 16" fill="none"><path d="M3 5h10M6.5 5V3.5a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1V5M4.5 5l.5 8a1 1 0 0 0 1 .9h4a1 1 0 0 0 1-.9l.5-8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </button>
 

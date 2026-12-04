@@ -309,10 +309,30 @@
 
 /* ---------- Text / numeric inputs ---------- */
 
+/* STA-5: a disabled item in a manage list was dimmed with `btn.style.opacity = "0.55"` written
+   from primitives.js. It stays clickable on purpose -- you select a disabled plugin to read its
+   details or turn it back on -- so this is the item's state, not the control's, and `:disabled`
+   would be wrong as well as unreachable. */
+.sidebar-tab.is-disabled {
+  opacity: 0.55;
+}
+
 .field {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* STA-5, and the debugger's own request: a .field that belongs to one breakpoint kind is hidden
+   until that kind is picked. It was `.field.is-hidden` local to the debugger, which is the
+   inverted polarity STA-5 does not want; the attribute marks which fields are conditional, so the
+   base rule can hide exactly those without touching an unconditional .field. */
+.field[data-fields-for] {
+  display: none;
+}
+
+.field[data-fields-for].is-visible {
+  display: flex;
 }
 
 /* TYP-2: a label and its hint are both 12px --fg-dim, so weight is what separates them. The
@@ -654,7 +674,12 @@
    fixed danger/warning/success. It travels red->yellow->green as the fraction climbs, since this
    is for "how far along," not "what state," which the fixed status colors elsewhere already
    handle correctly for their own case. */
+/* STA-5: all three .progress elements in the app (the two manage panels' install bars and the
+   export page's) start hidden and were each hidden with an inline style, two of them written from
+   JS that had to know what display value to restore. The base rule is what all three already
+   meant, so the display value lives here once instead of in three callers. */
 .progress {
+  display: none;
   position: relative;
   height: 8px;
   /* Was 999px. SHP-1's 4px is what it should be, but note this does NOT stop being a pill: the
@@ -666,6 +691,10 @@
   background: var(--bg-raised);
   border: 1px solid var(--border);
   overflow: hidden;
+}
+
+.progress.is-visible {
+  display: block;
 }
 
 .progress-fill {

@@ -365,7 +365,6 @@
 
           const progressEl = document.createElement("div");
           progressEl.className = "progress";
-          progressEl.style.display = "none";
           progressEl.innerHTML = '<div class="progress-fill"></div>';
 
           // This panel lives in editor.html's own top-level document (not an iframe, unlike the
@@ -381,7 +380,7 @@
             if (!sourceDir) return;
 
             addBtn.disabled = true;
-            progressEl.style.display = "";
+            progressEl.classList.add("is-visible");
             setProgress(progressEl, 0);
 
             try {
@@ -393,7 +392,7 @@
               showToast({ variant: "error", message: String(err) });
             } finally {
               addBtn.disabled = false;
-              progressEl.style.display = "none";
+              progressEl.classList.remove("is-visible");
             }
           });
           controlsRow.appendChild(addBtn);
@@ -563,8 +562,8 @@
         // The new-terminal controls only make sense while a session-mode tab (Terminal) is
         // active: "__run" has no pluginPanels entry at all, so it falls through to hidden too.
         const entry = key !== "__run" ? pluginPanels.get(key) : null;
-        document.getElementById("console-session-controls").style.display = entry && entry.session ? "flex" : "none";
-        document.getElementById("console-clear-run").style.display = key === "__run" ? "flex" : "none";
+        document.getElementById("console-session-controls").classList.toggle("is-visible", Boolean(entry && entry.session));
+        document.getElementById("console-clear-run").classList.toggle("is-visible", key === "__run");
       }
 
       // ---------- Terminal's "new instance" controls (host chrome, not the plugin's own UI —

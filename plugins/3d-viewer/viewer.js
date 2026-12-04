@@ -33,11 +33,9 @@ function base64ToBytes(b64) {
 }
 
 const canvas = document.getElementById("canvas");
-const unavailableEl = document.getElementById("unavailable");
+const containerEl = document.getElementById("container");
 const unavailableText = document.getElementById("unavailable-text");
-const loadErrorEl = document.getElementById("load-error");
 const loadErrorText = document.getElementById("load-error-text");
-const toolbar = document.getElementById("toolbar");
 
 // path -> { scene, root, model, loadError, min, max, view }
 const docs = new Map();
@@ -76,9 +74,8 @@ function messageOf(e) {
 
 function showUnavailable(text) {
   if (unavailableText) unavailableText.textContent = text;
-  if (unavailableEl) unavailableEl.classList.add("is-visible");
-  if (canvas) canvas.style.display = "none";
-  if (toolbar) toolbar.style.display = "none";
+  // One class, three consequences, all of them in the stylesheet (see body.is-unavailable there).
+  document.body.classList.add("is-unavailable");
 }
 
 // ---------- Per-document scene ----------
@@ -177,11 +174,10 @@ function drawActive() {
 function refreshActiveState() {
   const doc = activeDoc();
   const failed = !!(doc && doc.loadError);
-  if (loadErrorEl) loadErrorEl.classList.toggle("is-visible", failed);
   if (loadErrorText && failed) loadErrorText.textContent = doc.loadError;
-  // Kept in the layout rather than display:none so the engine's resize observer keeps seeing a
-  // sized canvas; a zero-sized one would have to be reconfigured on the way back.
-  if (canvas) canvas.style.visibility = failed ? "hidden" : "visible";
+  // One class again: it reveals the error and takes the canvas out of sight without taking it out
+  // of the layout (see #container.has-load-error in the stylesheet for why that matters).
+  containerEl?.classList.toggle("has-load-error", failed);
   drawActive();
 }
 
