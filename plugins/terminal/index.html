@@ -16,16 +16,17 @@
   .terminal-main { position: relative; flex: 1; min-width: 0; }
   .terminal-instance { position: absolute; inset: 4px; display: none; }
   .terminal-instance.is-active { display: block; }
-  .terminal-empty {
+  /* GRD-3: .empty-state covers the text; this one is also a layer over the terminal area, and
+     it is pre-rendered and toggled rather than built when needed, which is why it carries its own
+     positioning and the display pair. .empty-state deliberately sets no display, for this. */
+  #terminal-empty {
     position: absolute;
     inset: 0;
     display: none;
     align-items: center;
     justify-content: center;
-    color: var(--fg-dim);
-    font-size: 12px;
   }
-  .terminal-empty.is-visible { display: flex; }
+  #terminal-empty.is-visible { display: flex; }
 
   /* The "+"/"..." new-instance controls live in the host's own console header, not here: this
      sidebar is only the instance list, per the same VS Code-style split Nolan asked for. */
@@ -48,7 +49,7 @@
 
   <div class="layout">
     <div class="terminal-main" id="terminal-main">
-      <div class="terminal-empty" id="terminal-empty">No terminal open</div>
+      <div class="empty-state" id="terminal-empty">No terminal open</div>
     </div>
     <div class="terminal-sidebar" id="terminal-sidebar"></div>
   </div>

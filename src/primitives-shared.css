@@ -592,12 +592,35 @@
   color: var(--yellow);
 }
 
-.dropdown-option.is-empty {
+/* ---------- Empty states ---------- */
+/* PLG-1 lists "the empty states" among what every plugin already receives, and until now this file
+   had no such class -- so the Debugger, Terminal, Outline, Node Graph and File Explorer each wrote
+   their own, and so did four host surfaces. Thirteen names for one line of dim text.
+
+   The wording is the rule's job, not this class's: "Nothing to display" for a collection with
+   nothing in it (EMP-1), the filter's own terms when a filter is why it is empty (EMP-1a), and the
+   call to action for a surface nothing has been opened in yet (EMP-2).
+
+   Sets no `display`, deliberately: most of these are built when the list turns out to be empty and
+   thrown away when it is not, but two are pre-rendered and toggled, and they need their own. */
+.empty-state {
   color: var(--fg-dim);
-  cursor: default;
+  font-size: 12px;
+  padding: 10px 12px;
 }
-.dropdown-option.is-empty:hover {
-  background: none;
+
+/* The same state filling a container with nothing else in it -- a viewport with no file open, a
+   detail pane with nothing selected -- rather than sitting where a list's rows would have been.
+   Used together with .empty-state, and after it, so this padding is the one that applies. */
+.empty-state-pane {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 24px;
 }
 
 /* ---------- Progress bar ---------- */

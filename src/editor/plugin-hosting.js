@@ -182,8 +182,8 @@
           listEl.innerHTML = "";
           if (items.length === 0) {
             const empty = document.createElement("div");
-            empty.className = "plugin-manager-empty";
-            empty.textContent = `No ${config.nounPlural} installed.`;
+            empty.className = "empty-state";
+            empty.textContent = "Nothing to display";
             listEl.appendChild(empty);
             return;
           }
@@ -192,7 +192,7 @@
           const shown = query ? items.filter((i) => i.name.toLowerCase().includes(query) || i.id.toLowerCase().includes(query)) : items;
           if (shown.length === 0) {
             const empty = document.createElement("div");
-            empty.className = "plugin-manager-empty";
+            empty.className = "empty-state";
             empty.textContent = `No ${config.nounPlural} match "${filterText.trim()}".`;
             listEl.appendChild(empty);
             return;

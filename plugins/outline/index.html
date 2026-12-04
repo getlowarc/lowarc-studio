@@ -12,10 +12,10 @@
   html, body { margin: 0; height: 100%; }
   body { font-size: 12px; overflow: hidden; display: flex; flex-direction: column; }
 
+  /* GRD-3, and the same toggle as the Terminal's: pre-rendered, so it owns its display pair.
+     Centred because this panel is narrow enough that a left-aligned line reads as a stray row. */
   #empty {
     display: none;
-    padding: 16px 12px;
-    color: var(--fg-dim);
     text-align: center;
   }
   #empty.is-visible { display: block; }
@@ -97,7 +97,7 @@
 </head>
 <body>
   <script src="__lowarc.js"></script>
-  <div id="empty">No file open.</div>
+  <div class="empty-state" id="empty">No file open.</div>
   <div id="list"></div>
   <script src="outline.js"></script>
 </body>

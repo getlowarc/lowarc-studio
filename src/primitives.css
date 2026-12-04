@@ -703,12 +703,6 @@
   color: var(--fg-dim);
 }
 
-.manage-list-empty {
-  color: var(--fg-dim);
-  font-size: 12px;
-  padding: 8px 4px;
-}
-
 .manage-detail {
   flex: 1;
   min-width: 0;
@@ -716,17 +710,10 @@
   padding: 20px;
 }
 
-.manage-detail-empty,
-.marketplace-placeholder {
-  color: var(--fg-dim);
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  text-align: center;
-}
-
+/* Not an empty state, which is why it did not become one: "the marketplace isn't built yet" is a
+   feature that does not exist, and EMP-1's "Nothing to display" would say the opposite -- that it
+   exists and is empty. It borrows .empty-state-pane's centring in the markup and adds the flex it
+   needs to fill the tab. */
 .marketplace-placeholder {
   flex: 1;
 }

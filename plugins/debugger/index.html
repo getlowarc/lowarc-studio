@@ -47,7 +47,6 @@
   .status-indicator.is-paused { color: var(--yellow); border-bottom-color: var(--yellow); }
 
   .trace-log { flex: 1; overflow-y: auto; padding: 6px 10px; }
-  .trace-empty { color: var(--fg-dim); padding: 8px 0; }
 
   .trace-entry summary {
     cursor: pointer;
@@ -109,7 +108,6 @@
      button, you don't select it -- so it opts out of .list-row's pointer. Everything else about
      the row (height, hover, the ellipsis label) comes from the shared component. */
   .breakpoint-list .list-row { cursor: default; }
-  .breakpoint-empty { color: var(--fg-dim); padding: 4px 6px 8px; }
 
   .breakpoint-form { flex: none; border-top: 1px solid var(--border); padding: 8px; display: flex; flex-direction: column; gap: 10px; }
   /* .bp-field-group used to repeat .field's own three declarations, on five rows that already
@@ -132,14 +130,14 @@
         <span class="status-indicator" id="status-indicator"><span id="status-text">Idle</span></span>
       </div>
       <div class="trace-log" id="trace-log">
-        <div class="trace-empty" id="trace-empty">No frames captured.</div>
+        <div class="empty-state" id="trace-empty">Nothing to display</div>
       </div>
     </div>
 
     <div class="debugger-sidebar">
       <div class="sidebar-section-title">Breakpoints</div>
       <div class="breakpoint-list" id="breakpoint-list">
-        <div class="breakpoint-empty" id="breakpoint-empty">None set.</div>
+        <div class="empty-state" id="breakpoint-empty">Nothing to display</div>
       </div>
       <div class="breakpoint-form">
         <div class="field">

@@ -213,8 +213,8 @@
 
         if (!history.length) {
           const empty = document.createElement("div");
-          empty.className = "notif-panel-empty";
-          empty.textContent = "No notifications yet.";
+          empty.className = "empty-state";
+          empty.textContent = "Nothing to display";
           list.appendChild(empty);
           return;
         }

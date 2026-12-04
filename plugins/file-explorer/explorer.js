@@ -343,8 +343,8 @@ async function renderTree() {
     if (generation !== renderGeneration) return; // a newer renderTree() call has since superseded this one
     if (!container.firstChild) {
       const empty = document.createElement("div");
-      empty.className = "empty-hint";
-      empty.textContent = "This folder is empty.";
+      empty.className = "empty-state";
+      empty.textContent = "Nothing to display";
       container.appendChild(empty);
     }
   } catch (err) {

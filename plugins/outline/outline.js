@@ -261,7 +261,7 @@ function render(path, symbols) {
     return;
   }
   if (!symbols.length) {
-    emptyEl.textContent = "Nothing recognized in this file.";
+    emptyEl.textContent = "Nothing to display";
     emptyEl.classList.add("is-visible");
     listEl.classList.remove("is-visible");
     listEl.innerHTML = "";

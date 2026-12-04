@@ -285,8 +285,8 @@
 
         if (!entries.length) {
           const empty = document.createElement("div");
-          empty.className = "manage-list-empty";
-          empty.textContent = "No installed plugins have any settings to configure.";
+          empty.className = "empty-state";
+          empty.textContent = "Nothing to display";
           container.appendChild(empty);
           return;
         }
@@ -330,7 +330,7 @@
 
         if (!matches.length) {
           const empty = document.createElement("div");
-          empty.className = "manage-list-empty";
+          empty.className = "empty-state";
           empty.textContent = `No settings match "${query}".`;
           container.appendChild(empty);
           return;

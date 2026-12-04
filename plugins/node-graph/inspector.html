@@ -34,10 +34,6 @@
     flex-direction: column;
     gap: 4px;
   }
-  .ng-files-empty {
-    font-size: 12px;
-    color: var(--fg-dim);
-  }
 
   .ng-new-node-row {
     margin-top: auto;
@@ -87,9 +83,12 @@
   .ng-connected-row:hover {
     border-color: var(--cyan);
   }
-  .ng-connected-empty {
-    font-size: 12px;
-    color: var(--fg-dim);
+  /* GRD-3: both of these sit inside a field that is already padded, where .empty-state's own
+     padding would read as a gap rather than room. The field's label supplies the context, so this
+     is the one place an empty state is a bare line. */
+  .ng-files-list .empty-state,
+  .ng-connected-list .empty-state {
+    padding: 0;
   }
 
   /* Tooltip styling now comes from the shared __lowarc-primitives.css (".tooltip-popup"), wired up

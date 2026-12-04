@@ -34,8 +34,8 @@ function renderFiles() {
   filesList.innerHTML = "";
   if (!current || !current.files.length) {
     const empty = document.createElement("div");
-    empty.className = "ng-files-empty";
-    empty.textContent = "None";
+    empty.className = "empty-state";
+    empty.textContent = "Nothing to display";
     filesList.appendChild(empty);
     return;
   }
@@ -73,8 +73,8 @@ function renderConnectedList(listEl, items) {
   listEl.innerHTML = "";
   if (!items || !items.length) {
     const empty = document.createElement("div");
-    empty.className = "ng-connected-empty";
-    empty.textContent = "None";
+    empty.className = "empty-state";
+    empty.textContent = "Nothing to display";
     listEl.appendChild(empty);
     return;
   }

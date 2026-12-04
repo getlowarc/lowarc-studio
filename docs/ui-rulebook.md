@@ -344,6 +344,11 @@ display type.
 **EMP-1.** A collection with nothing in it says exactly **"Nothing to display"**. No per-surface
 wording, no variations.
 
+**EMP-1a.** A collection emptied by a *filter* is not an empty collection, and says what was
+filtered: `No plugins match "foo".` The items exist; the user's own query is why none are showing,
+and that is the one thing they need told. EMP-1's fixed wording would remove it. This covers a
+search box or a filter field only - not a list that happens to have nothing in it.
+
 **EMP-2.** A surface that is empty because the user has not opened anything yet is a *different*
 state and keeps its call to action. "No file open" is correct, because the panel knows the next step
 and the user may not. Use this only where there is a genuine next step.

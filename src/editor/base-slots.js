@@ -28,7 +28,7 @@
         const { itemClass = "sidebar-tab", anchorEl = null, iconBased = true, emptyText = null, onActivate, onToggleClose, onClose, decorate } = opts;
 
         container.setAttribute("role", "tablist");
-        container.querySelectorAll("[data-tab-value], .tab-bar-empty").forEach((el) => el.remove());
+        container.querySelectorAll("[data-tab-value], .empty-state").forEach((el) => el.remove());
 
         // Filtered here, not inside getSlot() itself. Hiding a tab/icon is purely about whether
         // it's SHOWN in this one strip, never about disabling the contribution. Every other
@@ -38,7 +38,7 @@
 
         if (!contributions.length && emptyText) {
           const empty = document.createElement("div");
-          empty.className = "tab-bar-empty";
+          empty.className = "empty-state";
           empty.textContent = emptyText;
           container.insertBefore(empty, anchorEl);
         }

@@ -284,13 +284,6 @@
         color: var(--danger);
       }
 
-      .notif-panel-empty {
-        padding: 20px 12px;
-        text-align: center;
-        font-size: 12px;
-        color: var(--fg-dim);
-      }
-
       /* The rows are the shared .list-row with list-row-ruled (ROW-1). Three things a list of
          messages genuinely differs on, and nothing else:
            1. The message wraps instead of truncating. Every other list truncates per ROW-4, but a
@@ -496,11 +489,13 @@
         scrollbar-width: thin;
       }
 
-      .tab-bar-empty {
+      /* GRD-3: .empty-state's own padding assumes it sits where a list's rows would have been.
+         This one sits inline in a fixed-height tab strip, so it is vertically centred in the strip
+         and takes horizontal padding only. */
+      .tab-bar-tabs .empty-state {
         display: flex;
         align-items: center;
         padding: 0 8px;
-        font-size: 12px;
         color: var(--fg-dim);
       }
 
@@ -584,19 +579,6 @@
       .file-tab.is-active .file-tab-close {
         opacity: 1;
         pointer-events: auto;
-      }
-
-      .center-viewport-empty {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 100%;
-        color: var(--fg-dim);
-        font-size: 12px;
-        text-align: center;
-        padding: 24px;
-        box-sizing: border-box;
       }
 
       /* Always hosts either .center-viewport-empty or one iframe per mounted viewer instance (see
@@ -807,12 +789,6 @@
 
       .run-config-module.is-missing .run-config-module-meta {
         color: var(--danger);
-      }
-
-      .plugin-manager-empty {
-        padding: 16px 12px;
-        font-size: 12px;
-        color: var(--fg-dim);
       }
 
       .plugin-manager-row {
@@ -1134,7 +1110,7 @@
             <div class="tab-bar-tabs" id="tab-bar-tabs-0" data-tabs data-reorderable></div>
           </div>
           <div class="center-viewport" id="center-viewport-0">
-            <div class="center-viewport-empty" id="center-viewport-empty-0">Nothing to display</div>
+            <div class="empty-state empty-state-pane" id="center-viewport-empty-0">Nothing to display</div>
           </div>
         </div>
         <div class="divider divider-col editor-group-divider" id="editor-group-divider"></div>
@@ -1143,7 +1119,7 @@
             <div class="tab-bar-tabs" id="tab-bar-tabs-1" data-tabs data-reorderable></div>
           </div>
           <div class="center-viewport" id="center-viewport-1">
-            <div class="center-viewport-empty" id="center-viewport-empty-1">Nothing to display</div>
+            <div class="empty-state empty-state-pane" id="center-viewport-empty-1">Nothing to display</div>
           </div>
         </div>
       </div>

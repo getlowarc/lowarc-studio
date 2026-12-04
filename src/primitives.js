@@ -101,7 +101,7 @@ function initDropdowns(root = document) {
 
     menu.addEventListener("click", (e) => {
       const option = e.target.closest("[data-dropdown-option]");
-      if (!option || option.classList.contains("is-empty")) return;
+      if (!option) return;
 
       if (multiselect) {
         const checkbox = option.querySelector('input[type="checkbox"]');
@@ -1458,8 +1458,8 @@ function createManagerPage(config) {
 
     if (items.length === 0) {
       const empty = document.createElement("div");
-      empty.className = "manage-list-empty";
-      empty.textContent = `No ${config.nounPlural} installed.`;
+      empty.className = "empty-state";
+      empty.textContent = "Nothing to display";
       list.appendChild(empty);
       return;
     }
@@ -1531,8 +1531,8 @@ function createManagerPage(config) {
       return;
     }
     const empty = document.createElement("div");
-    empty.className = "field-hint detail-tab-note";
-    empty.textContent = "No CHANGELOG.md.";
+    empty.className = "empty-state";
+    empty.textContent = "Nothing to display";
     panel.appendChild(empty);
   }
 
@@ -1541,8 +1541,8 @@ function createManagerPage(config) {
     const fields = config.contributionFields(item);
     if (fields.length === 0) {
       const empty = document.createElement("div");
-      empty.className = "field-hint detail-tab-note";
-      empty.textContent = `This ${config.nounSingular.toLowerCase()} doesn't contribute anything else.`;
+      empty.className = "empty-state";
+      empty.textContent = "Nothing to display";
       panel.appendChild(empty);
       return;
     }
@@ -1627,7 +1627,8 @@ function createManagerPage(config) {
 
     if (!item) {
       const empty = document.createElement("div");
-      empty.className = "manage-detail-empty";
+      // EMP-2: selecting one is a real next step the pane knows and the reader may not.
+      empty.className = "empty-state empty-state-pane";
       empty.textContent = `Select a ${config.nounSingular.toLowerCase()} to see its details.`;
       pane.appendChild(empty);
       return;
