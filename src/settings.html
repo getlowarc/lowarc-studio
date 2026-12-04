@@ -245,6 +245,10 @@
           loadedSettings = { ...loadedSettings, [entry.key]: value };
           try {
             await invoke("save_settings", { settings: loadedSettings });
+            // The editor is the document underneath this popup and reads the panel floor (PAN-3)
+            // once at startup; without this it would keep dragging against the old one until the
+            // app was restarted. Same shape as broadcastThemeChange, one kind along.
+            broadcastSettingsChange();
           } catch (err) {
             showToast({ variant: "error", message: String(err) });
           }

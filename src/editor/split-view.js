@@ -41,7 +41,6 @@
         const el = document.getElementById("editor-group-divider");
         const group0 = document.getElementById("editor-group-0");
         const centerPanel = document.getElementById("center-panel");
-        const minPx = 160;
 
         el.addEventListener("pointerdown", (e) => {
           if (!splitOpen) return;
@@ -57,7 +56,8 @@
 
           const onMove = (moveEvent) => {
             const delta = moveEvent.clientX - startX;
-            const rawWidth = Math.max(minPx, Math.min(totalWidth - minPx, startWidth + delta));
+            // panelFloor, read here rather than captured above: see its comment in panels.js.
+            const rawWidth = Math.max(panelFloor, Math.min(totalWidth - panelFloor, startWidth + delta));
             splitRatio = rawWidth / totalWidth;
             group0.style.flex = `0 0 ${splitRatio * 100}%`;
           };
@@ -554,11 +554,11 @@
       loadPluginContributions();
 
       // ---------- Drag-to-resize, with VS Code's two-stage close ----------
-      // Dragging past the minimum sticks there, a dead zone, until a second threshold closer to the
-      // edge (closeAt) actually collapses it. Below closeAt the panel is visually closed but stays
-      // live, so dragging back out reopens it pinned at the minimum without releasing first. The
-      // remembered size is untouched while closed, so reopening later restores the size from before
-      // the drag rather than 0.
+      // Dragging past the floor sticks there, a dead zone, until a second threshold closer to the
+      // edge (panelFloor * PANEL_CLOSE_RATIO) actually collapses it. Below that the panel is
+      // visually closed but stays live, so dragging back out reopens it pinned at the floor without
+      // releasing first. The remembered size is untouched while closed, so reopening later restores
+      // the size from before the drag rather than 0.
 
       // Pointer Capture, not plain mousedown/mousemove/mouseup on document: every panel this
       // resizes sits right next to a sandboxed iframe (the file explorer, Monaco, Terminal...),
@@ -588,11 +588,11 @@
             const delta = (pos - startPos) * (invert ? -1 : 1);
             const raw = Math.max(0, Math.min(p.max, startSize + delta));
 
-            if (raw < p.closeAt) {
+            if (raw < panelFloor * PANEL_CLOSE_RATIO) {
               p.open = false;
-            } else if (raw < p.min) {
+            } else if (raw < panelFloor) {
               p.open = true;
-              p.size = p.min;
+              p.size = panelFloor;
             } else {
               p.open = true;
               p.size = raw;

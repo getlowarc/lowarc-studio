@@ -188,6 +188,18 @@ function initNumericInputs(root = document) {
       if (input.value === "") return;
       input.value = clamp(Number(input.value) || 0);
     });
+
+    // Capture phase on the wrapper, so this runs BEFORE the input's own change listener: a caller
+    // wiring onCommit to "change" (renderSettingRow does) would otherwise read and save the raw
+    // typed value and then watch blur clamp the display to something else, leaving the field and
+    // the saved setting showing two different numbers.
+    el.addEventListener(
+      "change",
+      () => {
+        if (input.value !== "") input.value = clamp(Number(input.value) || 0);
+      },
+      true
+    );
   });
 }
 
@@ -911,6 +923,18 @@ const CORE_SETTINGS_SCHEMA = [
     hint: "Frame rate used when running a project from the editor.",
     placeholder: "60",
   },
+  {
+    // PAN-3: the floor is the user's, not a constant. min/max have to match PANEL_FLOOR_MIN and
+    // PANEL_FLOOR_MAX in src-tauri/src/settings.rs, which clamps a hand-edited settings.json; this
+    // pair is what the field itself will let you type and step to.
+    key: "panelFloor",
+    label: "Panel minimum size",
+    type: "number",
+    min: 100,
+    max: 480,
+    hint: "How narrow a panel can be dragged before it sticks, in pixels (100 to 480). Drag further than that to close it.",
+    placeholder: "160",
+  },
 ];
 
 // Flat list of every searchable setting, core plus every installed plugin's declared fields, as
@@ -1027,6 +1051,12 @@ function renderSettingRow(entry, value, onCommit) {
     const input = wrap.querySelector("input");
     input.value = value;
     if (entry.placeholder) input.placeholder = entry.placeholder;
+    // initNumericInputs already reads min/max/step off the input and clamps both the steppers and
+    // a typed value to them; until now nothing ever set them, so every ranged setting had to be
+    // range-checked somewhere else or not at all.
+    if (entry.min !== undefined) input.min = entry.min;
+    if (entry.max !== undefined) input.max = entry.max;
+    if (entry.step !== undefined) input.step = entry.step;
     input.addEventListener("change", () => onCommit(input.value.trim()));
     controlWrap.appendChild(wrap);
   } else {
@@ -1101,6 +1131,7 @@ function relayCall(kind, payload) {
     if (kind === "invoke") return window.__TAURI__.core.invoke(payload.command, payload.params);
     if (kind === "dialog-open") return window.__TAURI__.dialog.open(payload);
     if (kind === "theme-changed") return Promise.resolve(reapplyTheme());
+    if (kind === "settings-changed") return Promise.resolve(reapplySettings());
   }
   return new Promise((resolve, reject) => {
     const id = nextRelayCallId++;
@@ -1134,6 +1165,22 @@ function broadcastThemeChange() {
   if (window.parent !== window) relayCall("theme-changed").catch(() => {});
 }
 
+/// Re-reads whatever THIS document derives from Settings and cannot discover any other way. Only
+/// the editor has any such thing today: the panel floor (PAN-3), which it reads once at startup and
+/// would otherwise keep dragging against until the app was restarted. Guarded the same way
+/// reapplyTheme is, since primitives.js is loaded by pages that define no such thing.
+function reapplySettings() {
+  if (typeof applyPanelFloor === "function") applyPanelFloor();
+}
+
+/// Tells this document AND, when it's an iframe, its parent that a stored setting changed. The
+/// Settings page is an iframe popup, so without this the editor underneath it keeps whatever it
+/// read at startup.
+function broadcastSettingsChange() {
+  reapplySettings();
+  if (window.parent !== window) relayCall("settings-changed").catch(() => {});
+}
+
 // Parent-side half, called from contributeIframePopup's own onMessage below, which has ALREADY
 // verified e.source === this specific popup's own iframe.contentWindow before this ever runs, so
 // there's no separate trust check needed here: a plugin iframe (sandbox="allow-scripts", a
@@ -1148,6 +1195,9 @@ async function handleRelayCall(sourceWindow, data) {
     // The popup changed which theme is active; this document has to re-read it too, since theme.js
     // only ever styles the document it runs in.
     else if (kind === "theme-changed") result = reapplyTheme();
+    // The popup changed a stored setting; this document may derive something from it (see
+    // reapplySettings) that only a re-read can pick up.
+    else if (kind === "settings-changed") result = reapplySettings();
     else throw new Error(`Unknown relay-call kind "${kind}"`);
     sourceWindow.postMessage({ type: "relay-call-reply", id, ok: true, result }, "*");
   } catch (err) {

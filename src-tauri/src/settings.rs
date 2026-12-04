@@ -18,6 +18,18 @@ pub struct Settings {
     /// it through opaquely.
     #[serde(default = "default_theme_mode")]
     pub theme_mode: String,
+    /// The floor every resizable panel sticks at while it is being dragged, in pixels (PAN-3). A
+    /// user setting rather than a constant because a fixed 160 serves a 4K display and a small
+    /// laptop badly in opposite directions, and because the rule's real point is that nothing
+    /// inside a panel may assume a width.
+    ///
+    /// Clamped on load, not merely defaulted: settings.json is a plain file the user can edit by
+    /// hand, so the frontend's own range (CORE_SETTINGS_SCHEMA in src/primitives.js, which has to
+    /// match the two constants below) is an affordance and not a guarantee. A floor above a
+    /// panel's own max would pin it open at that width permanently, and one near 0 would leave the
+    /// two-stage close with no dead zone to live in.
+    #[serde(default = "default_panel_floor")]
+    pub panel_floor: f64,
     /// The editor's sidebar/inspector/console open-vs-closed + size, global across every project
     /// (not per-project): restored on open so the shell looks the same as it did at last close.
     #[serde(default)]
@@ -74,11 +86,31 @@ fn default_theme_mode() -> String {
     "system".to_string()
 }
 
+/// Matches CORE_SETTINGS_SCHEMA's min/max for panelFloor in src/primitives.js.
+///
+/// The lower bound is not a taste call: PAN-3's other half says nothing inside a panel may assume a
+/// width "at or above 100px", so 100 is the number the rulebook already treats as the line past
+/// which content cannot be relied on to fit. A panel is never narrower than that, and nothing
+/// inside one may assume more. Measured at 64, which was the first guess here, the Outline's inline
+/// value editor renders 4px wide: the layout does not break, which is all PAN-3 asks, but the
+/// control is useless, and offering a floor that does that to its own content is a trap rather than
+/// a choice.
+///
+/// The upper bound sits below the smallest per-panel max in src/editor/panels.js (560), so a floor
+/// can never end up above a ceiling.
+pub const PANEL_FLOOR_MIN: f64 = 100.0;
+pub const PANEL_FLOOR_MAX: f64 = 480.0;
+
+fn default_panel_floor() -> f64 {
+    160.0
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Settings {
             dev_run_target_fps: default_target_fps(),
             theme_mode: default_theme_mode(),
+            panel_floor: default_panel_floor(),
             editor_panels: PanelLayout::default(),
             disabled_modules: Vec::new(),
             disabled_plugins: Vec::new(),
@@ -175,7 +207,11 @@ pub fn load() -> Settings {
 }
 
 fn load_from(path: &Path) -> Settings {
-    std::fs::read_to_string(path).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+    let mut settings: Settings =
+        std::fs::read_to_string(path).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
+    // A hand-edited file is the only way this can arrive out of range; see panel_floor's comment.
+    settings.panel_floor = settings.panel_floor.clamp(PANEL_FLOOR_MIN, PANEL_FLOOR_MAX);
+    settings
 }
 
 pub fn save(settings: &Settings) -> Result<(), String> {
@@ -224,6 +260,23 @@ mod tests {
         let path = temp_file("partial");
         std::fs::write(&path, "{}").unwrap();
         assert_eq!(load_from(&path), Settings::default());
+    }
+
+    #[test]
+    fn panel_floor_round_trips_and_is_clamped_into_range_on_load() {
+        assert_eq!(Settings::default().panel_floor, 160.0);
+
+        let path = temp_file("panel_floor");
+        save_to(&path, &Settings { panel_floor: 120.0, ..Default::default() }).unwrap();
+        assert_eq!(load_from(&path).panel_floor, 120.0);
+
+        // Hand-edited out of range, in both directions: the UI's own range is an affordance, this
+        // is the guarantee. A floor of 0 would leave the two-stage close no dead zone, and one
+        // above a panel's max would pin that panel at a width it could never be dragged out of.
+        std::fs::write(&path, r#"{"panelFloor": 0}"#).unwrap();
+        assert_eq!(load_from(&path).panel_floor, PANEL_FLOOR_MIN);
+        std::fs::write(&path, r#"{"panelFloor": 100000}"#).unwrap();
+        assert_eq!(load_from(&path).panel_floor, PANEL_FLOOR_MAX);
     }
 
     #[test]

@@ -198,14 +198,43 @@
 
       const shell = document.getElementById("shell");
 
-      // min/closeAt are shared across all three panels on purpose: different thresholds per
-      // panel read as visually inconsistent (a sidebar and an inspector at different minimum
-      // widths looks like a mistake, not a design choice).
+      // max stays per-panel (the console can be taller than the sidebar is wide); min and closeAt
+      // used to sit here too, one copy each per panel, with a comment explaining that all three
+      // were deliberately the same number. A value that is deliberately the same everywhere is one
+      // value, so they are now the two below.
       const PANELS = {
-        sidebar: { open: false, size: 240, min: 160, closeAt: 50, max: 560, cssVar: "--sidebar-width", dataAttr: "sidebarOpen" },
-        right: { open: false, size: 260, min: 160, closeAt: 50, max: 560, cssVar: "--right-width", dataAttr: "rightOpen" },
-        console: { open: false, size: 220, min: 160, closeAt: 50, max: 640, cssVar: "--console-height", dataAttr: "consoleOpen" },
+        sidebar: { open: false, size: 240, max: 560, cssVar: "--sidebar-width", dataAttr: "sidebarOpen" },
+        right: { open: false, size: 260, max: 560, cssVar: "--right-width", dataAttr: "rightOpen" },
+        console: { open: false, size: 220, max: 640, cssVar: "--console-height", dataAttr: "consoleOpen" },
       };
+
+      // PAN-3: the floor every resizable panel sticks at while being dragged -- the sidebar, the
+      // inspector, the console, and the split editor's own divider. A user setting
+      // (settings.json's panelFloor, clamped to a usable range on the Rust side) and not a
+      // constant, because one fixed number serves a 4K display and a small laptop badly in
+      // opposite directions.
+      //
+      // Read at drag time, never captured into a handler: get_settings is async, so every divider
+      // is already wired by the time the real value arrives, and the Settings popup can change it
+      // again while the editor is open (see applyPanelFloor).
+      let panelFloor = 160;
+
+      // The dead zone between "sticks at the floor" and "collapses" is what makes closing a panel
+      // by drag deliberate rather than accidental, so it scales with the floor instead of staying
+      // at the flat 50 it was beside a flat 160: at a 480px floor a fixed 50 would have made that
+      // zone 430px wide, nearly the whole drag. 50/160 is the ratio the old pair already expressed,
+      // so nothing moves at the default.
+      const PANEL_CLOSE_RATIO = 50 / 160;
+
+      // Called by primitives.js's reapplySettings() when the Settings popup commits a change.
+      async function applyPanelFloor() {
+        try {
+          const fresh = await invoke("get_settings");
+          if (typeof fresh.panelFloor === "number") panelFloor = fresh.panelFloor;
+        } catch (err) {
+          // Keep the floor already in hand: a failed read is no reason to snap back to the default.
+        }
+      }
 
       // Split-editor state lives outside PANELS on purpose. It isn't a grid-track toggle (no
       // cssVar/dataAttr, doesn't collapse to 0 on close), it's a flex ratio *inside* the "center"
@@ -329,6 +358,7 @@
       async function loadPanelLayout() {
         try {
           loadedSettings = await invoke("get_settings");
+          if (typeof loadedSettings.panelFloor === "number") panelFloor = loadedSettings.panelFloor;
           const ep = loadedSettings.editorPanels;
           if (ep) {
             PANELS.sidebar.open = ep.sidebarOpen;
