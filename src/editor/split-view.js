@@ -325,8 +325,10 @@
           // window.lowarc.openPopup(). See plugin_assets.rs's harness. Unlike showMenu, a popup
           // is always centered on the real window rather than anchored to the calling iframe, so
           // there's no position to translate here. popupId must name a popup some contribution
-          // already registered via contribute("popups", ...): no plugin declares one yet, so this
-          // is proven the same way notify() was: real, but unexercised until one has a reason to.
+          // already registered via contribute("popups", ...), which a plugin cannot do itself --
+          // the generic "plugin-confirm" in plugin-hosting.js exists so that POP-4's "every
+          // confirmation is a popup" is reachable from a plugin at all. File Explorer uses it for
+          // its delete and revert.
           // Same trust (windowToPlugin) and reply-routing (event.source, never broadcast) as every
           // other action here: the result goes back to the exact iframe that asked.
           if (data.action === "openPopup") {

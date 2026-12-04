@@ -16,7 +16,6 @@ const treeCache = new Map(); // absolute path -> sorted [{name, isDir}]
 let clipboard = null; // { path, mode: "cut" | "copy" } | null
 let pendingCreate = null; // { dir, isDir } | null: an inline create row is showing
 let renamingPath = null; // path whose row is currently an editable input
-let pendingDelete = null; // path awaiting the inline delete confirmation
 let fileStatus = {}; // absolute path -> { dirty, missing, hasErrors }. See broadcastFileStatus() host-side
 
 // This plugin's own configured defaults (Settings > Plugins > File Explorer, see plugin.json's
@@ -60,20 +59,12 @@ async function callBackend(method, params) {
   return window.lowarc.call(method, Object.assign({}, params, { root }));
 }
 
+// TOA-1/TOA-2: a plugin reports through the host's one notification path, so this is a thin
+// wrapper over notify() rather than a second way of telling the user something. Keeping the name
+// means the thirteen call sites did not have to move, and TOA-3 comes for free: each of these is
+// now in the notification list too, where the banner's 5-second fade left nothing behind.
 function showError(message) {
-  const banner = document.getElementById("banner");
-  banner.className = "banner is-error";
-  banner.textContent = String(message);
-  clearTimeout(showError._t);
-  showError._t = setTimeout(() => {
-    if (banner.className === "banner is-error") banner.className = "banner";
-  }, 5000);
-}
-
-function clearBanner() {
-  const banner = document.getElementById("banner");
-  banner.className = "banner";
-  banner.innerHTML = "";
+  window.lowarc.notify("error", String(message));
 }
 
 function invalidate(dirPath) {
@@ -478,7 +469,6 @@ async function deleteConfirmed(path) {
     await callBackend("deletePath", { path });
     invalidate(dirName(path));
     if (selectedPath === path) selectedPath = null;
-    clearBanner();
     renderTree();
     refreshTotals();
     window.lowarc.notifyPathDeleted(path);
@@ -574,35 +564,18 @@ function beginCreate(dir, isDir) {
   renderTree();
 }
 
-function beginDelete(path) {
-  pendingDelete = path;
-  const banner = document.getElementById("banner");
-  banner.className = "banner is-confirm";
-  banner.innerHTML = "";
-  const text = document.createElement("span");
-  text.textContent = `Delete "${baseName(path)}"?`;
-  banner.appendChild(text);
-  const actions = document.createElement("span");
-  actions.className = "banner-actions";
-  const cancel = document.createElement("button");
-  cancel.type = "button";
-  cancel.className = "btn btn-ghost btn-sm";
-  cancel.textContent = "Cancel";
-  cancel.addEventListener("click", () => {
-    pendingDelete = null;
-    clearBanner();
+// POP-4: a destructive action asks in a popup. The host owns the dialog, so all this has to say
+// is what is being deleted and what the button should read -- twenty-six lines of hand-built
+// buttons became four, and the one piece of state the banner needed (pendingDelete, to know which
+// path the Delete button meant) went with them, because the awaited result already carries it.
+async function beginDelete(path) {
+  const ok = await window.lowarc.openPopup("plugin-confirm", {
+    title: "Delete file?",
+    message: `This deletes "${baseName(path)}" from disk. This can't be undone.`,
+    confirmLabel: "Delete",
+    danger: true,
   });
-  const confirm = document.createElement("button");
-  confirm.type = "button";
-  confirm.className = "btn btn-danger btn-sm";
-  confirm.textContent = "Delete";
-  confirm.addEventListener("click", () => {
-    pendingDelete = null;
-    deleteConfirmed(path);
-  });
-  actions.appendChild(cancel);
-  actions.appendChild(confirm);
-  banner.appendChild(actions);
+  if (ok) deleteConfirmed(path);
 }
 
 function refreshAll() {
@@ -657,20 +630,17 @@ document.getElementById("open-draft-btn").addEventListener("click", async () => 
   renderTree();
 });
 
-// A lightweight inline confirm, same reasoning as beginDelete's own banner: Revert discards real
-// edits, that's worth one extra click to avoid an accidental loss.
-document.getElementById("revert-btn").addEventListener("click", () => {
-  const btn = document.getElementById("revert-btn");
-  if (btn.dataset.confirming) {
-    doRevertDraft();
-    return;
-  }
-  btn.dataset.confirming = "true";
-  btn.textContent = "Confirm Revert";
-  setTimeout(() => {
-    delete btn.dataset.confirming;
-    btn.textContent = "Revert";
-  }, 3000);
+// Was a click-twice button that relabelled itself and reverted on the second press, with a 3s
+// timeout. POP-4 bans it for a reason beyond consistency: a button whose meaning depends on when
+// you last clicked it can be armed by one click and fired by a second aimed at the old label.
+document.getElementById("revert-btn").addEventListener("click", async () => {
+  const ok = await window.lowarc.openPopup("plugin-confirm", {
+    title: "Revert draft?",
+    message: "This discards every edit in this draft and restores the files on disk. This can't be undone.",
+    confirmLabel: "Revert",
+    danger: true,
+  });
+  if (ok) doRevertDraft();
 });
 
 async function doRevertDraft() {

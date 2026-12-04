@@ -45,18 +45,10 @@
      be called .toolbar, which is exactly the name PAN-2 exists to stop it taking. */
   .header-actions { display: flex; align-items: center; gap: 2px; flex: none; }
 
-  .banner {
-    display: none;
-    flex: none;
-    padding: 6px 10px;
-    font-size: 12px;
-    line-height: 1.4;
-    gap: 8px;
-    align-items: center;
-  }
-  .banner.is-error { display: flex; background: #5a1d1d; color: #f2b8b8; }
-  .banner.is-confirm { display: flex; background: var(--yellow-dim); color: #ecd88f; flex-wrap: wrap; }
-  .banner-actions { display: flex; gap: 6px; margin-left: auto; }
+  /* No .banner here any more. TOA-1 has no banner and POP-4 has no in-panel confirm, so the
+     errors it showed are toasts and the delete it asked about is a popup. It was also the last
+     place in this plugin holding raw hex -- a red strip and a yellow one, neither from the
+     palette, which is what a component nobody else has looks like after a while. */
 
   .tree { flex: 1; min-height: 0; overflow: auto; padding-bottom: 8px; }
   .empty-hint { padding: 10px 12px; font-size: 12px; color: var(--fg-dim); }
@@ -168,7 +160,6 @@
     </div>
   </div>
 
-  <div class="banner" id="banner"></div>
   <div class="tree" id="tree"></div>
   <div class="footer" id="footer"></div>
 

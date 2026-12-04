@@ -444,6 +444,41 @@
         pageFile: "plugins.html",
         extraFields: (item) => [{ value: item.description || "No description." }, { label: "Command", value: item.command }],
       });
+      // POP-4: a confirmation is a popup, including "anything a plugin needs to ask". A plugin
+      // cannot register a popup of its own -- openPopup(id, target) only opens one the HOST has
+      // already contributed, because a popup mounts into the host document and a sandboxed iframe
+      // has no way to hand over a mount function. So the host supplies the generic one, and a
+      // plugin asks for it by id.
+      //
+      // Everything in `target` crosses the iframe boundary and is therefore untrusted. Title,
+      // message and button label are written with textContent (here and in appendConfirmActions),
+      // so markup in them is inert. `danger` is a BOOLEAN rather than the variant string
+      // appendConfirmActions takes: that value is interpolated into a className, and a plugin has
+      // no business choosing classes in the host page.
+      //
+      // Resolves true to confirm, false to cancel; openPopup resolves null when the popup is
+      // dismissed or does not exist, so a caller testing `=== true` fails closed either way.
+      contribute("popups", {
+        id: "plugin-confirm",
+        sourceType: "host",
+        title: (target) => String((target && target.title) || "Are you sure?"),
+        size: 340,
+        mount(container, ctx) {
+          const target = ctx.target || {};
+          const body = document.createElement("div");
+          body.className = "popup-body";
+          body.textContent = String(target.message || "");
+          container.appendChild(body);
+
+          appendConfirmActions(container, {
+            confirmLabel: String(target.confirmLabel || "Confirm"),
+            confirmVariant: target.danger ? "danger" : "confirm",
+            onCancel: () => ctx.close(false),
+            onConfirm: () => ctx.close(true),
+          });
+        },
+      });
+
       contribute("sidebar", {
         id: "__plugin-manager",
         sourceType: "host",
