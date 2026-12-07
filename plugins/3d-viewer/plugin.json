@@ -1,7 +1,7 @@
 {
   "name": "3D Viewer",
-  "version": "0.2.0",
-  "description": "Views self-contained 3D assets (.glb) with Winding, vendored from winding-engine (1.11.0, MIT — see LICENSE.md). Needs WebGPU, and says so where there is none. External references aren't resolved: a loose .gltf pointing at separate .bin/texture files can't be completed, because a viewer is handed one file's bytes and nothing else.",
+  "version": "0.3.0",
+  "description": "Views 3D assets (.glb, .gltf) with Winding, vendored from winding-engine (1.11.0, MIT — see LICENSE.md). Needs WebGPU, and says so where there is none. A loose .gltf reads the .bin and textures beside it through the host; files in subfolders or outside the model's own folder are out of scope and say so.",
   "contributes": {
     "viewers": [
       {

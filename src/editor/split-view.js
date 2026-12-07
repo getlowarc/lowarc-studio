@@ -388,6 +388,36 @@
             return;
           }
 
+          // window.lowarc.readFile(). PLG-4a: a plugin may read the files it was given plus files
+          // beside them, which is wider than the gate below and so cannot go through it -- a
+          // loose .gltf names its own .bin and textures, and the host never opened those.
+          //
+          // It also has to answer every time. The gate below drops a message it does not like by
+          // returning, which is right for markDirty and requestClose because nothing is waiting;
+          // here the plugin is holding a promise, and a silent drop would hang it forever rather
+          // than tell it no. Every path out of this block posts a reply.
+          if (data.action === "readFile") {
+            const reply = (payload) => event.source.postMessage({ type: "reply", id: data.id, ...payload }, "*");
+            const claimed = windowToFilePaths.get(event.source);
+            if (!isReadableByIframe(data.path, claimed)) {
+              // Deliberately does not say whether the file exists: a refusal should not become a
+              // way to probe the disk from inside the sandbox.
+              reply({ ok: false, error: `Not allowed to read "${String(data.path ?? "")}". A panel can read the files it was opened with and files beside them.` });
+              return;
+            }
+            try {
+              const result = data.binary
+                ? await invoke("read_binary_file", { path: data.path })
+                : await invoke("read_text_file", { path: data.path });
+              reply({ ok: true, result });
+            } catch (err) {
+              // No toast. Unlike saveFile, a failed read is usually the plugin probing for an
+              // optional file, and the caller is told either way.
+              reply({ ok: false, error: String(err) });
+            }
+            return;
+          }
+
           // Every action below is "about" one specific open file: markDirty/markErrors/
           // requestClose/saveFile all carry an explicit path now (see plugin_assets.rs), since one
           // iframe can be responsible for several at once. windowToFilePaths is what validates a

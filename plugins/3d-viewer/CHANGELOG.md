@@ -3,6 +3,20 @@
 All notable changes to the 3D Viewer plugin are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## 0.3.0 — 2026-12-07
+
+### Added
+
+- A loose `.gltf` opens. The `.bin` and texture files it names are read through the host's new
+  `window.lowarc.readFile()`, which scopes a panel to the files it was opened with plus files
+  beside them (rulebook PLG-4a). Textures embedded as `data:` URIs work too -- Winding hands those
+  to the same fetch stand-in rather than decoding them itself, which it does do for buffers.
+
+### Known limits
+
+- A `.gltf` whose textures sit in a *subfolder* still does not open: a subfolder is not "beside"
+  under PLG-4a. The error says so.
+
 ## 0.2.0 — 2026-12-02
 
 Renderer swapped from three.js to [Winding](https://github.com/getlowarc/winding), LowArc's own

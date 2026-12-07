@@ -25,9 +25,15 @@ cargo clippy --all-targets -- -D warnings
 ```bash
 node scripts/ui-check.cjs
 node scripts/check-ui-icons.cjs
+node scripts/check-plugin-scope.cjs
 ```
 
-The two Node scripts need no dependencies and run from the repo root. `ui-check.cjs` enforces the
+`check-plugin-scope.cjs` tests PLG-4a's capability boundary -- which files a sandboxed plugin
+iframe may read -- against the real function in `src/editor/tabs-inspector.js` rather than a copy,
+so the test cannot drift from the code that runs. Widening that boundary without updating those
+cases fails the build, which is the point.
+
+The Node scripts need no dependencies and run from the repo root. `ui-check.cjs` enforces the
 rules `docs/ui-rulebook.md` marks **[auto]**; `node scripts/ui-check.cjs --self-test` fires each
 check at a fixture that breaks it, which is how you tell "the code is clean" apart from "the check
 stopped working". Add a case there whenever you add a rule.

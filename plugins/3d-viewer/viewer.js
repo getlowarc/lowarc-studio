@@ -80,24 +80,79 @@ function showUnavailable(text) {
 
 // ---------- Per-document scene ----------
 
+const MIME_BY_EXT = {
+  ".bin": "application/octet-stream",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".bmp": "image/bmp",
+  ".ktx2": "image/ktx2",
+  ".dds": "image/vnd-ms.dds",
+};
+
+/// Winding resolves a .gltf's external URIs by calling `fetch` against `baseURL`, so the two are
+/// how a loose .gltf reaches its own .bin and textures. Real fetch cannot serve them: the plugin
+/// CSP is connect-src 'none', and these are files on disk rather than anything addressable. This
+/// stands in for it, turning each resolved URL back into a path and reading it through the host,
+/// which applies PLG-4a's scope -- the files this panel was opened with, plus files beside them.
+///
+/// `data:` has to be handled here too, and that is not obvious: glb.js decodes data: BUFFERS
+/// itself and never calls fetch for them, but images.js hands data: IMAGES straight to fetchImpl
+/// on the reasoning that real fetch understands them. Ours has to, or a .gltf with its textures
+/// embedded breaks while one keeping them in files beside it works.
+async function fetchFileURL(resource) {
+  const href = String(resource && resource.url ? resource.url : resource);
+
+  if (href.startsWith("data:")) {
+    const comma = href.indexOf(",");
+    if (comma === -1) throw new Error("Malformed data: URI in this model.");
+    const meta = href.slice("data:".length, comma);
+    const base64 = /;base64$/i.test(meta);
+    const type = meta.replace(/;base64$/i, "") || "application/octet-stream";
+    const payload = href.slice(comma + 1);
+    const bytes = base64
+      ? base64ToBytes(payload)
+      : new TextEncoder().encode(decodeURIComponent(payload));
+    return new Response(bytes, { headers: { "Content-Type": type } });
+  }
+
+  if (!href.startsWith("file:")) {
+    throw new Error(`This model asks for "${href}", which a viewer cannot reach.`);
+  }
+  const path = decodeURIComponent(href.replace(/^file:\/*/, ""));
+  const bytes = await window.lowarc.readFile(path, { binary: true });
+  return new Response(bytes, {
+    headers: { "Content-Type": MIME_BY_EXT[extOf(path)] || "application/octet-stream" },
+  });
+}
+
+/// A file: URL for the directory the model sits in, which is what winding resolves relative URIs
+/// against. Trailing slash matters: without it `new URL("scene.bin", base)` would replace the last
+/// segment instead of sitting beside it.
+function dirBaseURL(filePath) {
+  const slashed = String(filePath).split("\\").join("/");
+  const dir = slashed.slice(0, slashed.lastIndexOf("/") + 1);
+  return "file:///" + encodeURI(dir).replace(/#/g, "%23").replace(/\?/g, "%3F");
+}
+
 /// Reads the file's own bytes rather than a URL, because the host hands viewers their contents
-/// (plugin.json's "binary": true) and the plugin CSP is connect-src 'none', so nothing here can
-/// fetch anything at all. A .gltf naming separate .bin or texture files therefore cannot be
-/// completed: winding is handed bytes with no baseURL, which it treats as "cannot fetch anything".
-/// That case is named in the error rather than left as a bare loader message.
-async function loadIntoDoc(doc, ext, bytes) {
+/// (plugin.json's "binary": true). A .gltf naming separate .bin or texture files is completed
+/// through fetchFileURL above, within PLG-4a's scope.
+async function loadIntoDoc(doc, ext, bytes, filePath) {
   if (ext !== ".glb" && ext !== ".gltf") {
     throw new Error((ext || "This file") + " is not a format this viewer reads.");
   }
   let model;
   try {
-    model = await engine.load(bytes);
+    model = await engine.load(bytes, { baseURL: dirBaseURL(filePath), fetch: fetchFileURL });
   } catch (e) {
     if (ext === ".gltf") {
       throw new Error(
         messageOf(e) +
-          ". A .gltf that keeps its buffers or textures in separate files cannot be opened" +
-          " here, because a viewer is handed the one file's bytes and nothing else. Use a .glb."
+          ". A .gltf reaches files beside it, but not files anywhere else -- move what it" +
+          " references into the same folder, or use a .glb."
       );
     }
     throw e;
@@ -215,7 +270,7 @@ window.lowarc.on("lowarc:openFile", (payload) => whenReady(async () => {
   const doc = { scene: engine.createScene(), root: null, model: null, loadError: null, min: null, max: null, view: null };
   docs.set(payload.path, doc);
   try {
-    await loadIntoDoc(doc, extOf(payload.path), base64ToBytes(payload.contents));
+    await loadIntoDoc(doc, extOf(payload.path), base64ToBytes(payload.contents), payload.path);
   } catch (e) {
     doc.loadError = messageOf(e);
   }

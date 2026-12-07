@@ -65,3 +65,4 @@ jobs:
           node scripts/ui-check.cjs --self-test
           node scripts/ui-check.cjs
           node scripts/check-ui-icons.cjs
+          node scripts/check-plugin-scope.cjs

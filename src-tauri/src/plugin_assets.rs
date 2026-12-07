@@ -248,6 +248,34 @@ pub const HARNESS_JS: &str = r#"(function () {
     // to know before it clears its own "unsaved changes" state. Reuses the exact same id/pending/
     // "reply" plumbing as call() rather than inventing a second request/response mechanism; the
     // host just has to remember to reply with that shape instead of only firing an event.
+    // PLG-4a. Reads a file from disk through the host, which is the only side that knows which
+    // iframe is asking and what it was opened with. The scope is the files this panel was given
+    // plus files beside them in the same directory -- enough for a .gltf to pull in the .bin and
+    // textures it names, and not enough to wander the disk.
+    //
+    // Reads DISK, not unsaved editor state: if another panel is holding unsaved changes to this
+    // path, they are not here. The host has its own requestPluginContent() channel for that.
+    //
+    // binary: true hands back a Uint8Array; the host base64s it over postMessage because a
+    // structured clone of a large buffer between frames is a copy either way, and base64 keeps the
+    // reply the same shape as every other one. Without it you get the file decoded as UTF-8 text.
+    readFile(path, options) {
+      const binary = Boolean(options && options.binary);
+      return new Promise((resolve, reject) => {
+        const id = nextId++;
+        pending.set(id, {
+          resolve: (value) => {
+            if (!binary) { resolve(value); return; }
+            const raw = atob(String(value ?? ""));
+            const bytes = new Uint8Array(raw.length);
+            for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            resolve(bytes);
+          },
+          reject,
+        });
+        window.parent.postMessage({ type: "host", action: "readFile", id, path, binary }, "*");
+      });
+    },
     saveFile(path, contents) {
       return new Promise((resolve, reject) => {
         const id = nextId++;

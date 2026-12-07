@@ -30,6 +30,40 @@
       // claiming it, the same trust role a single Map<Window, path> played before multiple files
       // could share one iframe.
       const windowToFilePaths = new Map();
+
+      // PLG-4a's boundary. A plugin may read the files the host handed it, plus files sitting
+      // beside them in the same directory -- the widening a loose .gltf needs, since it names its
+      // own .bin and textures as separate files the host never opened and so never granted.
+      //
+      // It lives here, next to the map it reads, and is called from split-view.js's message
+      // handler, because only the host knows which iframe is asking and what that iframe opened.
+      // Rust cannot: validate_file_path says in its own comment that it is a sanity backstop and
+      // not a capability boundary, and widening it there would widen it for every caller at once.
+      //
+      // Traversal is refused rather than resolved. A path needing `..` collapsed is never one the
+      // host gave out, so there is nothing to lose by rejecting it, and resolving it here would
+      // mean reimplementing the filesystem's own path semantics in the one place where being
+      // subtly wrong is a capability leak. Comparison is case-insensitive because Windows paths
+      // are, and this is a Windows-only app today -- two spellings of one directory are one
+      // directory, and treating them as different would reject reads that are plainly in scope.
+      function pathDirOf(p) {
+        const slashed = String(p).split("\\").join("/");
+        const cut = slashed.lastIndexOf("/");
+        return cut <= 0 ? "" : slashed.slice(0, cut);
+      }
+      function isReadableByIframe(wanted, claimedPaths) {
+        if (typeof wanted !== "string" || !wanted.trim()) return false;
+        if (!claimedPaths || !claimedPaths.size) return false;
+        const slashed = wanted.split("\\").join("/");
+        if (slashed.split("/").includes("..")) return false;
+        if (claimedPaths.has(wanted)) return true;
+        const dir = pathDirOf(slashed).toLowerCase();
+        if (!dir) return false;
+        for (const claimed of claimedPaths) {
+          if (pathDirOf(claimed).toLowerCase() === dir) return true;
+        }
+        return false;
+      }
       // "${groupId}:${pluginId}" -> the one iframe currently mounted for that plugin in that group,
       // if any: what openFile()/moveFileToGroup() check before deciding whether to reuse an
       // already-mounted multi-document viewer or create a fresh one.
