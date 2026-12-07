@@ -217,8 +217,15 @@ button carries an `aria-label` and a tooltip.
 Nearly every surface in this app is a list. This is the section that matters most.
 
 **ROW-1.** One shared row component, in `primitives-shared.css` so plugins get it. Every list uses
-it: the file tree, the plugin manager, settings, breakpoints, terminal sessions, recents, node-graph
-socket lists, the media list.
+it: the file tree, the plugin manager, breakpoints, terminal sessions, recents, the outline, and the
+node-graph socket and file lists.
+
+Two names this rule used to carry were wrong rather than unconverted. **Settings is not a list**: a
+settings surface is a form, and `.setting-row` is its layout - a 220px control column beside a
+description, 14px padding, a rule between entries. It is a different component on purpose and is not
+becoming a row. **There is no media list**: the media viewer shows one item at a time in a stack of
+full-pane surfaces (`.media-item`, `position: absolute; inset: 0`), and its only other markup is a
+toolbar. Checking the rule's own list is what found both.
 
 **ROW-2.** A row is one element with a label, optional metadata, optional trailing controls. Nesting
 a row inside a row expresses tree indentation. It does not express a two-line row.

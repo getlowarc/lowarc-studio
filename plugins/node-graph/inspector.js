@@ -41,11 +41,17 @@ function renderFiles() {
   }
   current.files.forEach((path, index) => {
     const row = document.createElement("div");
-    row.className = "ng-file-row";
+    // ROW-1 + inset: the list sits inside a field that already pads itself, so the row rounds
+    // rather than running to the panel edge.
+    row.className = "list-row list-row-inset";
+    const main = document.createElement("span");
+    main.className = "list-row-main";
     const pathEl = document.createElement("span");
-    pathEl.className = "ng-file-path";
+    pathEl.className = "list-row-label";
     pathEl.textContent = basename(path);
+    // ROW-4: the label is a basename, so the full path is the tooltip.
     pathEl.dataset.tooltip = path;
+    main.appendChild(pathEl);
     const removeBtn = document.createElement("button");
     removeBtn.type = "button";
     removeBtn.className = "btn btn-icon-only btn-ghost btn-danger btn-sm";
@@ -56,8 +62,11 @@ function renderFiles() {
       renderFiles();
       commit({ files: current.files });
     });
-    row.appendChild(pathEl);
-    row.appendChild(removeBtn);
+    row.appendChild(main);
+    const trailing = document.createElement("span");
+    trailing.className = "list-row-trailing";
+    trailing.appendChild(removeBtn);
+    row.appendChild(trailing);
     filesList.appendChild(row);
   });
   window.lowarc.initTooltips(filesList);
@@ -80,8 +89,16 @@ function renderConnectedList(listEl, items) {
   }
   items.forEach((item) => {
     const row = document.createElement("div");
-    row.className = "ng-connected-row";
-    row.textContent = item.label || "New Node";
+    row.className = "list-row list-row-inset";
+    const main = document.createElement("span");
+    main.className = "list-row-main";
+    const label = document.createElement("span");
+    label.className = "list-row-label";
+    label.textContent = item.label || "New Node";
+    // ROW-4: node labels are user-set and run long.
+    label.dataset.tooltip = label.textContent;
+    main.appendChild(label);
+    row.appendChild(main);
     row.addEventListener("click", () => {
       if (!current) return;
       window.lowarc.broadcastToSelf("lowarc:focusNode", { path: current.path, nodeId: item.id });

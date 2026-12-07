@@ -16,19 +16,20 @@
      labelled control is field + field-label, so both are gone and the labels read at the app's
      13px like every other one. */
 
-  .ng-file-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .ng-file-row .ng-file-path {
-    flex: 1;
-    min-width: 0;
+  /* ROW-1: the socket file list is .list-row now. Its own rule was flex + align-items: center +
+     gap: 6px, which is the shared row's first three declarations, so it was a hand-copy that
+     happened to agree. Only the mono path survives as a scoped override (GRD-3): a file path is
+     read character by character and the app's proportional face makes that harder. The truncation
+     the old rule carried is .list-row-label's job. */
+  .ng-files-list .list-row-label {
     font-family: var(--font-mono, monospace);
     font-size: 12px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  }
+
+  /* GRD-3: only the remove button is clickable, where .list-row assumes the row is. Same
+     exception the outline panel needs for a leaf. */
+  .ng-files-list .list-row {
+    cursor: default;
   }
   .ng-files-list {
     display: flex;
@@ -70,20 +71,11 @@
     flex-direction: column;
     gap: 4px;
   }
-  .ng-connected-row {
-    font-size: 12px;
-    padding: 5px 8px;
-    background: var(--bg-raised);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .ng-connected-row:hover {
-    border-color: var(--cyan);
-  }
+  /* ROW-1: the connected-socket lists are .list-row too. These were drawn as bordered cards on
+     --bg-raised with a cyan border on hover, which is a second row look inside a panel that
+     already has one - the drift ROW-1 exists to remove. They now hover like every other row in the
+     app. The real feedback for one of these was never the border anyway: hovering highlights the
+     node out in the graph. */
   /* GRD-3: both of these sit inside a field that is already padded, where .empty-state's own
      padding would read as a gap rather than room. The field's label supplies the context, so this
      is the one place an empty state is a bare line. */
