@@ -22,8 +22,25 @@ This file is about how to write new UI. It does not describe what the code curre
 used to do. Migrating existing code onto these rules is `ui-conversion-guide.md`, which gets deleted
 when that work is finished.
 
-Rules marked **[auto]** are machine-checkable. The checker is a separate deliverable; until it
-exists, they are checked by hand like the rest.
+Rules marked **[auto]** are machine-checkable, and `scripts/ui-check.cjs` checks them. It runs in
+CI beside clippy, and `node scripts/ui-check.cjs --self-test` fires every check at a fixture that
+breaks it - a rule reporting nothing because its check quietly stopped working looks exactly like a
+rule reporting nothing because the code is clean, and that is the only way to tell them apart.
+
+Two of them it can only check in part, and says so rather than guessing:
+
+- **SHP-2** needs to know an element is square, which it can only see when the same rule block sets
+  `width` and `height`. A square built from `aspect-ratio`, a parent's grid, or a sibling rule
+  reads as unverifiable, and is flagged for a human.
+- **STA-4** needs to know which classes are *state*. Reading that as "any class `classList`
+  touches" reports a variant swap (`btn-main` against `btn-ghost`) and a class added while an
+  element is being built, neither of which is state. So it flags a bare word only when the app
+  already styles that same word as `.is-<word>` or `.has-<word>` somewhere, or the word is in the
+  rulebook's own state vocabulary. A brand new state word, used bare and never written with a
+  prefix anywhere, gets past it.
+
+A deliberate exemption is a comment naming the rule - `TYP-1 EXEMPTION` - above the block it
+covers. `primitives.css`'s markdown heading stack is the one in the tree.
 
 ---
 

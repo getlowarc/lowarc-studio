@@ -13,7 +13,7 @@ behaviour go to <report@lowarc.com>, not into a public issue. A security vulnera
 
 ## Before you push
 
-These three must pass. CI runs the same three on every push and pull request.
+These must pass. CI runs the same set on every push and pull request.
 
 ```bash
 cd src-tauri
@@ -21,6 +21,16 @@ cargo build
 cargo test
 cargo clippy --all-targets -- -D warnings
 ```
+
+```bash
+node scripts/ui-check.cjs
+node scripts/check-ui-icons.cjs
+```
+
+The two Node scripts need no dependencies and run from the repo root. `ui-check.cjs` enforces the
+rules `docs/ui-rulebook.md` marks **[auto]**; `node scripts/ui-check.cjs --self-test` fires each
+check at a fixture that breaks it, which is how you tell "the code is clean" apart from "the check
+stopped working". Add a case there whenever you add a rule.
 
 `cargo test` includes end-to-end tests that spawn real subprocess and native modules, and launch a
 real exported build. Nothing there needs network access or an external checkout.

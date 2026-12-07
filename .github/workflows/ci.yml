@@ -54,3 +54,14 @@ jobs:
       # for any of it any more, see that file's own header comment).
       - name: Test
         run: cargo test
+
+      # The UI rulebook's machine-checkable rules (docs/ui-rulebook.md marks them [auto]) and the
+      # icon sheet. These read src/ and plugins/, not src-tauri/, hence the working-directory
+      # override. Node is preinstalled on windows-latest; neither script has a dependency, so
+      # there is nothing to install.
+      - name: UI rules
+        working-directory: .
+        run: |
+          node scripts/ui-check.cjs --self-test
+          node scripts/ui-check.cjs
+          node scripts/check-ui-icons.cjs

@@ -600,7 +600,7 @@
   text-align: left;
 }
 
-.dropdown-value.placeholder {
+.dropdown-value.is-placeholder {
   color: var(--fg-dim);
 }
 

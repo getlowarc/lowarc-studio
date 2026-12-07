@@ -79,13 +79,13 @@ function updateMultiselectSummary(el, valueEl) {
   const checked = Array.from(el.querySelectorAll('[data-dropdown-option] input[type="checkbox"]:checked'));
   if (checked.length === 0) {
     valueEl.textContent = valueEl.dataset.placeholder || "None selected";
-    valueEl.classList.add("placeholder");
+    valueEl.classList.add("is-placeholder");
   } else if (checked.length === 1) {
     valueEl.textContent = checked[0].closest("[data-dropdown-option]").dataset.label || "1 selected";
-    valueEl.classList.remove("placeholder");
+    valueEl.classList.remove("is-placeholder");
   } else {
     valueEl.textContent = `${checked.length} selected`;
-    valueEl.classList.remove("placeholder");
+    valueEl.classList.remove("is-placeholder");
   }
 }
 
@@ -132,7 +132,7 @@ function initDropdowns(root = document) {
         menu.querySelectorAll("[data-dropdown-option]").forEach((o) => o.classList.remove("is-selected"));
         option.classList.add("is-selected");
         valueEl.textContent = option.dataset.label || option.textContent.trim();
-        valueEl.classList.remove("placeholder");
+        valueEl.classList.remove("is-placeholder");
         el.dataset.value = option.dataset.value || "";
         el.dataset.open = "false";
       }
