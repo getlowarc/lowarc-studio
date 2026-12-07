@@ -167,10 +167,10 @@ is banned. A fully rounded element reads as decoration from somewhere else, and 
 
 ## BUT - Buttons
 
-**BUT-1.** Every button is `<button type="button">` with `class="btn"` plus one tier. An `<a>` is
-never styled as a button. A `<div>` is never clickable.
+**BUT-1.** Every button is `<button type="button">` with `class="btn"` plus one tier, or an intent
+standing in for one (BUT-2). An `<a>` is never styled as a button. A `<div>` is never clickable.
 
-**BUT-2.** Tier and intent are separate classes and they compose.
+**BUT-2.** Tier and intent are separate classes. They compose for `btn-ghost` only; see below.
 
 Tiers, exactly one per button:
 
@@ -184,6 +184,14 @@ Tiers, exactly one per button:
 Intents, at most one: `btn-danger`, `btn-confirm`, `btn-warning`, `btn-info`.
 
 Write `class="btn btn-ghost btn-danger"`. Never a compound name like `btn-ghost-danger`.
+
+**An intent standing alone is the filled tier**, and `btn-ghost` is the only tier that composes
+with one. Measured: `btn-outline btn-danger` and `btn-main btn-danger` both render exactly as
+`btn-danger` does - filled red - because the tiers are defined above the intents at equal
+specificity, so the intent wins on source order. `.btn-ghost.btn-danger` beats it only by being two
+classes. So a non-ghost tier next to an intent is dead markup: it reads like a decision and changes
+nothing. Write the intent on its own when you want the filled button, and `btn-ghost` plus the
+intent when you want the quiet one.
 
 **BUT-3.** One `btn-main` per surface. If two actions both feel primary, one is `btn-sub` or
 `btn-outline`.

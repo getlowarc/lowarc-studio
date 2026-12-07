@@ -6,6 +6,7 @@
 //   SHP-1  two radii, 4px and 8px
 //   SHP-2  50% only on a square element
 //   SHP-3  no pills
+//   BUT-2  an intent stands alone or pairs with btn-ghost; never a dead non-ghost tier
 //   BUT-5  the three button sizes match their table
 //   POP-5  alert/confirm/prompt are never called
 //   STA-4  every state class carries an is- or has- prefix
@@ -397,6 +398,31 @@ function checkStateClasses(file, text, code) {
 // Visibility is the state these get used for, and the one the rule names. Layout properties are
 // left alone: a dropdown genuinely has to compute its own left/top at runtime.
 
+// ---------- BUT-2 ----------
+// An intent standing alone is the filled tier, and btn-ghost is the only tier that composes with
+// one: the tiers sit above the intents in primitives-shared.css at equal specificity, so for
+// btn-main/sub/outline the intent simply wins on source order and the tier does nothing. A
+// non-ghost tier beside an intent is therefore dead markup that reads like a decision, which is
+// worse than no decision -- it is a promise the stylesheet does not keep.
+const TIERS = ["btn-main", "btn-sub", "btn-outline", "btn-ghost"];
+const INTENTS = ["btn-danger", "btn-confirm", "btn-warning", "btn-info"];
+
+function checkButtonTiers(file, text, code) {
+  for (const m of code.matchAll(/class(?:Name)?\s*=\s*["'`]([^"'`]*\bbtn\b[^"'`]*)["'`]/g)) {
+    const cls = m[1].split(/\s+/);
+    if (!cls.includes("btn")) continue;
+    const intent = INTENTS.filter((x) => cls.includes(x));
+    const dead = TIERS.filter((x) => x !== "btn-ghost" && cls.includes(x));
+    if (intent.length && dead.length) {
+      fail(`${rel(file)}:${lineAt(text, m.index)}`, "BUT-2",
+        `${dead[0]} next to ${intent[0]} -- the intent wins, so the tier does nothing. Drop the tier, or use btn-ghost`);
+    }
+    if (intent.length > 1) {
+      fail(`${rel(file)}:${lineAt(text, m.index)}`, "BUT-2", `${intent.join(" and ")} -- at most one intent`);
+    }
+  }
+}
+
 function checkInlineState(file, text, code) {
   for (const m of code.matchAll(/\.style\s*\.\s*(display|visibility)\s*=/g)) {
     fail(`${rel(file)}:${lineAt(text, m.index)}`, "STA-5",
@@ -438,6 +464,7 @@ function checkFile(file, text) {
     checkStateClasses(file, text, scriptsOnly(file, code));
   }
   checkInlineState(file, text, code);
+  checkButtonTiers(file, text, code);
 }
 
 // Every rule below reports nothing against this codebase, which is either because the code is
@@ -453,6 +480,9 @@ function selfTest() {
     ["SHP-2", "plugins/x/a.css", ".a { width: 10px; height: 20px; border-radius: 50%; }", /50%/],
     ["SHP-3", "plugins/x/a.css", ".a { border-radius: 999px; }", /999px/],
     ["BUT-5", "src/primitives-shared.css", ".btn-sm { padding: 5px 10px; font-size: 11px; border-radius: 4px; }", /padding/],
+    ["BUT-2", "plugins/x/a.html", '<button class="btn btn-md btn-outline btn-danger">D</button>', /btn-outline/],
+    ["BUT-2", "plugins/x/a.js", 'b.className = "btn btn-sm btn-main btn-confirm";', /btn-main/],
+    ["BUT-2", "plugins/x/a.html", '<button class="btn btn-ghost btn-danger btn-confirm">D</button>', /at most one intent/],
     ["POP-5", "plugins/x/a.js", "function f() { confirm('really?'); }", /confirm/],
     ["POP-5", "plugins/x/a.html", "<script>function f(){ alert(1); }<\/script>", /alert/],
     ["STA-4", "plugins/x/a.js", 'el.classList.add("selected");', /selected/],
@@ -467,6 +497,9 @@ function selfTest() {
     ["POP-5 in lowercase markup text", "plugins/x/a.html", "<button>Open confirm (320px)</button>"],
     ["POP-5 in a JS string", "plugins/x/a.js", 'const m = "click confirm (yes) to go on";'],
     ["POP-5 as a method", "plugins/x/a.js", "shell.prompt(x); obj.confirm(y);"],
+    ["BUT-2 intent alone is the filled tier", "plugins/x/a.html", '<button class="btn btn-md btn-danger">D</button>'],
+    ["BUT-2 ghost composes", "plugins/x/a.html", '<button class="btn btn-sm btn-ghost btn-danger">D</button>'],
+    ["BUT-2 tier with no intent", "plugins/x/a.html", '<button class="btn btn-md btn-outline">D</button>'],
     ["STA-4 ternary operand", "plugins/x/a.js", 'el.classList.add(axis === "x" ? "is-a" : "is-b");'],
     ["STA-4 variant swap", "plugins/x/a.js", 'el.classList.toggle("btn-ghost");'],
     ["TYP-1 under an exemption", "plugins/x/a.css", "/* TYP-1 EXEMPTION, deliberate. */\n.a { font-size: 18px; }"],
@@ -525,7 +558,7 @@ if (process.argv.includes("--self-test")) {
   }
   checkButtons();
 
-  console.log(`${checked} file(s) checked against 9 rules`);
+  console.log(`${checked} file(s) checked against 10 rules`);
   if (failures) {
     console.error(`\n${failures} failure(s)`);
     process.exit(1);
