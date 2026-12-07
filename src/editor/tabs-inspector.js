@@ -31,9 +31,10 @@
       // could share one iframe.
       const windowToFilePaths = new Map();
 
-      // PLG-4a's boundary. A plugin may read the files the host handed it, plus files sitting
-      // beside them in the same directory -- the widening a loose .gltf needs, since it names its
-      // own .bin and textures as separate files the host never opened and so never granted.
+      // PLG-4a's boundary. A plugin may read the files the host handed it, and anything inside
+      // those files' own folders, at any depth. A loose .gltf needs this: it names its own .bin
+      // and textures as separate files the host never opened, and every exporter writes the
+      // textures into a subfolder beside the model rather than next to it.
       //
       // It lives here, next to the map it reads, and is called from split-view.js's message
       // handler, because only the host knows which iframe is asking and what that iframe opened.
@@ -46,6 +47,16 @@
       // subtly wrong is a capability leak. Comparison is case-insensitive because Windows paths
       // are, and this is a Windows-only app today -- two spellings of one directory are one
       // directory, and treating them as different would reject reads that are plainly in scope.
+      //
+      // The separator in `dir + "/"` is load-bearing, and dropping it is the classic way this
+      // check leaks: a bare startsWith would read a granted "…/models" as permission over
+      // "…/models-private", which is a different directory that merely begins with the same
+      // letters.
+      //
+      // One consequence worth knowing: "the file's own folder" is whatever folder the file is in,
+      // so opening a model that sits at the root of a drive grants that whole drive. That follows
+      // from the rule rather than from this code, and a special case here would only make the
+      // boundary mean two different things depending on where a file happens to live.
       function pathDirOf(p) {
         const slashed = String(p).split("\\").join("/");
         const cut = slashed.lastIndexOf("/");
@@ -57,10 +68,10 @@
         const slashed = wanted.split("\\").join("/");
         if (slashed.split("/").includes("..")) return false;
         if (claimedPaths.has(wanted)) return true;
-        const dir = pathDirOf(slashed).toLowerCase();
-        if (!dir) return false;
+        const lower = slashed.toLowerCase();
         for (const claimed of claimedPaths) {
-          if (pathDirOf(claimed).toLowerCase() === dir) return true;
+          const dir = pathDirOf(claimed).toLowerCase();
+          if (dir && lower.startsWith(dir + "/")) return true;
         }
         return false;
       }

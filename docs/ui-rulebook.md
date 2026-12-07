@@ -558,12 +558,29 @@ one plugin is a scoped override in that plugin instead (GRD-3).
 `openPopup`, `pickOpenFile`, `refreshFile`, `requestClose`, `saveFile`, `setCommands`,
 `setDiffStatus`, `showMenu`, and `readFile`.
 
-**PLG-4a.** A plugin's filesystem access is scoped to the files it was given, plus files beside them
-in the same directory. The check is host-side, in `windowToFilePaths`
-(`src/editor/tabs-inspector.js`, enforced in `src/editor/split-view.js`), because only the host knows
-which iframe asked and what it opened. `validate_file_path` in `src-tauri/src/lib.rs` is a sanity
-backstop and says so in its own comment; it is not the boundary. Never widen the boundary in Rust;
-widen it in the host, where the asking iframe is known.
+**PLG-4a.** A plugin's filesystem access is scoped to the files it was given, plus everything inside
+those files' own folders, at any depth. It never reaches above a granted folder. The check is
+host-side, in `isReadableByIframe` beside `windowToFilePaths` (`src/editor/tabs-inspector.js`,
+enforced in `src/editor/split-view.js`), because only the host knows which iframe asked and what it
+opened. `validate_file_path` in `src-tauri/src/lib.rs` is a sanity backstop and says so in its own
+comment; it is not the boundary. Never widen the boundary in Rust; widen it in the host, where the
+asking iframe is known.
+
+The depth is deliberate, and it is the second version of this rule. "Files beside them in the same
+directory" was the first, and it refused `textures/wood.png` next to a `.gltf` - which is not an
+edge case but the layout every glTF exporter writes by default, so loose models stayed broken for
+the reason the rule existed to fix.
+
+What the widening costs: a granted folder's whole subtree, so a file opened at the root of a drive
+grants that drive. That follows from the rule rather than from any one implementation of it, and
+special-casing it in code would make the boundary mean two things depending on where a file sits.
+
+Two things are not negotiable in the check. A path containing `..` is refused rather than resolved,
+because resolving it means reimplementing path semantics where being subtly wrong is a capability
+leak. And containment is tested against the folder *plus its separator*: a bare prefix test reads a
+granted `…/models` as permission over `…/models-private`, a different folder that merely starts
+with the same letters. `scripts/check-plugin-scope.cjs` pins both, against the shipped function
+rather than a copy.
 
 **PLG-5.** A plugin panel cannot reach the network: its CSP sets `connect-src 'none'`, and it cannot
 run an inline `<script>` or `@import` a stylesheet. **A plugin that needs the network puts it in a

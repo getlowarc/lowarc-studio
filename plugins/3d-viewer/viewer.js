@@ -96,7 +96,8 @@ const MIME_BY_EXT = {
 /// how a loose .gltf reaches its own .bin and textures. Real fetch cannot serve them: the plugin
 /// CSP is connect-src 'none', and these are files on disk rather than anything addressable. This
 /// stands in for it, turning each resolved URL back into a path and reading it through the host,
-/// which applies PLG-4a's scope -- the files this panel was opened with, plus files beside them.
+/// which applies PLG-4a's scope -- the files this panel was opened with, and anything inside their
+/// own folders. A model's textures/ subfolder is therefore in reach; its parent folder is not.
 ///
 /// `data:` has to be handled here too, and that is not obvious: glb.js decodes data: BUFFERS
 /// itself and never calls fetch for them, but images.js hands data: IMAGES straight to fetchImpl
@@ -151,8 +152,8 @@ async function loadIntoDoc(doc, ext, bytes, filePath) {
     if (ext === ".gltf") {
       throw new Error(
         messageOf(e) +
-          ". A .gltf reaches files beside it, but not files anywhere else -- move what it" +
-          " references into the same folder, or use a .glb."
+          ". A .gltf reaches files inside its own folder, including subfolders, but nothing" +
+          " above it -- move what it references in beside it, or use a .glb."
       );
     }
     throw e;
