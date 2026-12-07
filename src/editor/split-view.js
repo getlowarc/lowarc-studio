@@ -241,6 +241,12 @@
             if (pluginId && typeof data.message === "string" && data.message) {
               const variant = ["info", "warning", "success", "error"].includes(data.variant) ? data.variant : "info";
               showToast({ variant, message: data.message, source: pluginId });
+            } else if (pluginId) {
+              // A blank toast is worse than no toast, so this still drops it -- but dropping it in
+              // silence means a plugin author sees nothing at all and assumes the host is broken.
+              // Same shape as base-slots.js's duplicate-contribution warning: the host ignores it
+              // and says so. Not a reply to the plugin: notify() has no reply channel by design.
+              console.warn(`[plugins] "${pluginId}" called notify() with no message — ignoring.`);
             }
             return;
           }

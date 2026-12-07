@@ -132,6 +132,12 @@ one exception.
 | `14px` | Emphasis, section headings, primary controls |
 | `20px` | Display: page titles and the welcome screen only |
 
+A popup's body text (`.popup-body`) is **14px**, on the emphasis row rather than the default one,
+and that is settled rather than overlooked. A confirm body is the consequence line for an action
+that cannot be undone - "This removes Physics from the project. This can't be undone." - and it is
+the one sentence in the app most worth reading. The same class also wraps the keyboard-shortcuts
+reference, which does not need emphasis; one size has to serve both, and the destructive case wins.
+
 **TYP-1a.** One exemption: text rendered from somebody else's markdown. A plugin's or module's
 README, CHANGELOG or LICENSE, shown through `renderMarkdown()` in the detail pane, keeps its own
 heading stack (`18 / 16 / 14`). With body text at 12px the four sizes leave only 14 and 20 for
@@ -415,6 +421,17 @@ spinner whenever you can count.
 **ICO-1.** Icons are SVG with `currentColor`. Never a font glyph, never an emoji, never an image file
 for a UI icon.
 
+**ICO-1a.** One carve-out: a **vendored icon set** that upstream ships as a font. Today that is the
+file-type icons in `src/vendor/seti-icons/` (vscode's Seti theme: `font-family: "lowarc-seti"`,
+`content: "\E001"`, `seti.woff`), covering 178 file types from a generated stylesheet. ICO-1 exists
+so Studio's own iconography is one system that inherits colour and scales with its box; it was never
+meant to forbid re-vendoring somebody else's set, and redrawing 178 glyphs as SVG would buy nothing
+a user can see while throwing away every future upstream update.
+
+The carve-out is narrow on purpose. It covers a set that is **vendored and generated**, never a font
+glyph written by hand, and never Studio's own interface iconography, which is ICO-2's sheet without
+exception. A second vendored set would have to earn this the same way.
+
 **ICO-2.** **Every icon comes from the icon sheet**, `src/ui-icons-shared.js`, which holds the path data
 for all of them in one place. It reaches plugins the same way `dropdown-shared.js` and
 `format-shared.js` do: `include_str!`'d by `src-tauri/src/plugin_assets.rs` and served at a virtual
@@ -436,10 +453,10 @@ one glyph, five of which had drifted to stroke 1.7 against the sheet's 1.4 - the
 the path data, not the class names. And there is only one `.file-icon`, in a **generated** vendor
 file, so the rule as written demanded a move that re-vendoring would undo.
 
-The file icon is still an unresolved conflict with ICO-1, not a conversion that has been skipped:
-it is a webfont glyph (`font-family: "lowarc-seti"`, `content: "\E001"`, served as `seti.woff`),
-ICO-1 says never a font glyph and carries no vendor exception, and the replacement is 178
-file-type icons rather than a rename. Either ICO-1 grows a carve-out or Seti goes.
+The file icon was an open conflict with ICO-1 for several passes, because it is a webfont glyph and
+ICO-1 said never a font glyph with no vendor exception. **Settled: ICO-1a** is that exception. The
+`.file-icon` stays where it is, in the generated vendor stylesheet, and this rule does not ask for
+it to move -- a rule that demands a change re-vendoring would undo is a rule that loses.
 Converting the rest of it took the app from 93 inline `<svg>` bodies to 7, of which 3 are vendored
 Monaco. What is left is four glyphs the sheet does not have: a second plug (plugin-hosting.js), a
 rounded square and a comment false-positive (primitives.js), and a music note drawn on a 24-unit

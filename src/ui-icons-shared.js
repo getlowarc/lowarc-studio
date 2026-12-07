@@ -128,7 +128,11 @@
       '<circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="' + S + '" />' +
       '<circle cx="8" cy="6.4" r="2" stroke="currentColor" stroke-width="' + S + '" />' +
       stroke("M3.9 12.3c.7-1.9 2.3-2.9 4.1-2.9s3.4 1 4.1 2.9", CAP),
-    list: stroke("M3 4h10M3 8h10M3 12h10", CAP) +
+    // Three lines with a knob on each: sliders, which is a settings idiom. It was called "list"
+    // for a while, which named the lines and ignored the knobs -- and every one of its call sites
+    // is labelled Settings, so the name described neither the drawing nor the use. The gear
+    // ("settings", below) is the other one; both ship, in different places.
+    sliders: stroke("M3 4h10M3 8h10M3 12h10", CAP) +
       '<circle cx="6" cy="4" r="1.6" fill="currentColor" />' +
       '<circle cx="11" cy="8" r="1.6" fill="currentColor" />' +
       '<circle cx="7" cy="12" r="1.6" fill="currentColor" />',
