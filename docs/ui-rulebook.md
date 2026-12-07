@@ -1,6 +1,6 @@
 # LowArc Studio UI rulebook
 
-**Version 1.0**, locked 2026-12-03. Revision log at the bottom.
+**Version 2.0**, locked 2026-12-03 and revised through the conversion. Revision log at the bottom.
 
 How the number moves:
 
@@ -19,8 +19,10 @@ exactly one answer here, and this is where you look it up rather than copying wh
 panel happens to do.
 
 This file is about how to write new UI. It does not describe what the code currently does, or what it
-used to do. Migrating existing code onto these rules is `ui-conversion-guide.md`, which gets deleted
-when that work is finished.
+used to do. Migrating the existing code onto these rules had its own guide, which was deleted on
+2026-12-07 when that work finished - by design, so there is one place to look rather than two. Its
+findings are here: eleven of these rules exist, or changed, because converting the code to them
+showed they were wrong.
 
 Rules marked **[auto]** are machine-checkable, and `scripts/ui-check.cjs` checks them. It runs in
 CI beside clippy, and `node scripts/ui-check.cjs --self-test` fires every check at a fixture that
@@ -163,6 +165,19 @@ declares a `font-family`.
 **SHP-3. [auto]** **No pills.** `999px`, `9999px`, or any radius large enough to fully round a side
 is banned. A fully rounded element reads as decoration from somewhere else, and this is an IDE.
 
+**SHP-3a. Open: SHP-1 and SHP-3 contradict each other below 8px.** SHP-3 bans any radius that fully
+rounds a side; SHP-1 allows only `4px` and `8px`. On anything `8px` tall or thinner, `4px` is at
+least half the short side, so it fully rounds it - the one value SHP-1 permits is a value SHP-3
+bans, and nothing satisfies both. `.progress` is the case in the tree: an 8px track at `4px`, which
+renders as a pill. It is written that way deliberately, because `4px` is the allowed value and the
+look is unchanged from the `999px` it replaced.
+
+**This is unresolved, not an exemption.** The fix is one of: SHP-3 measures intent (a radius *chosen*
+to round a side fully, so `999px` stays banned and `4px` does not), or it carves out elements under
+some thickness, or SHP-1 gains a smaller value for thin elements. The checker cannot decide this -
+it reads the stylesheet, where `4px` is legal. Recorded here rather than only in the conversion
+guide, which gets deleted.
+
 **SHP-4.** A one-sided radius (`0 4px 4px 0`) is allowed where an element meets an edge. Use `4px` or
 `8px` for the rounded corners.
 
@@ -292,6 +307,15 @@ bottom with the primary action rightmost.
 goes here, including destructive confirmations and anything a plugin needs to ask. There is no
 in-panel confirm and no inline confirmation bar.
 
+**POP-4a. Open: a confirmation title's shape is unsettled.** POP-4 says a confirmation is a popup
+and says nothing about what its title reads like. In the tree, `Delete File?` and `Revert Draft?`
+**ask**, while `Unsaved Changes` **names**. Both are defensible - a question invites the answer the
+buttons give, a noun phrase states the situation - but they should not both be shipping. Unresolved.
+
+Out of scope for whatever is decided: the three native file-picker titles that read as imperative
+prompts (`Choose a folder to export into`) beside two that are labels (`Open File`, `Open Folder`).
+Those dialogs are drawn by Windows, not by Studio, and WRD-1 governs our own text.
+
 **POP-5. [auto]** `alert()`, `confirm()` and `prompt()` are never called. A sandboxed plugin iframe
 does not have them anyway.
 
@@ -408,8 +432,23 @@ and the user may not. Use this only where there is a genuine next step.
 spinner that sometimes flashes is better than a UI that sometimes looks frozen. Its animation stops
 when it is not visible.
 
+`.spinner` in `primitives-shared.css`: a 16px square, `--border` track with a `--cyan` arc. A caller
+puts one in the DOM when a wait starts and replaces it with the result - there is no visibility
+class to manage and nothing to schedule. Give it `role="status"` and an `aria-label`, because it
+stands in for text a screen reader could otherwise read. "Stops when not visible" needs no code:
+`display: none` terminates an animation on an element and its descendants, which is how every
+surface in this app hides one. Reduced-motion gets the ring without the spin.
+
 **EMP-5.** A skeleton is for content whose row shape is known before the data arrives: a file tree, a
 plugin list, a marketplace page. It matches the real row height so nothing jumps when data lands.
+
+**Not built, and deliberately so.** Nothing in the app waits on content whose shape it already
+knows: the file tree, plugin list and module list are all rendered from data that is already in
+hand, and the marketplace - the one surface this rule was written for - does not exist yet
+(`modules.html` and `plugins.html` both say so in as many words). GRD-4 wants a second caller before
+a shared component exists, and there is not yet a first. Build it with the marketplace, matching
+`.list-row`'s 26px so nothing jumps. Until then this rule describes the right answer to a question
+nobody has asked.
 
 **EMP-6.** `.progress` covers the determinate case, where the fraction is known. Use it rather than a
 spinner whenever you can count.
@@ -518,6 +557,13 @@ surface closes, so it cannot be spread across the surfaces themselves: each one 
 that it is open, never that something nearer the user is open too.
 
 **KEY-3.** Tab order follows reading order. No positive `tabindex`.
+
+**KEY-3a. Open: nothing says where focus lands when a surface opens.** `showPopup()` focuses
+`focusableIn(box)[0]`, and a popup's header close button comes first in DOM order, so opening "New
+project name" puts focus on the X: you must Tab or click before typing. Every popup in the app
+behaves this way. The fix is one line in the base (prefer a field over `.popup-close`), but it
+changes behaviour for all of them at once and no rule covers initial focus, so it is a decision
+rather than a bug. Unresolved.
 
 **KEY-4.** Focus is always visible. Never remove an outline without replacing it.
 
@@ -731,3 +777,4 @@ writing its rule here first.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-03 | Locked. 98 rules across 18 sections, built from an inventory of 41 UI files rather than adapted from anything. |
+| 2.0 | 2026-12-07 | Converting the code to the rules found eleven places the rules were wrong. 110 rules, still 18 sections. **Major, because three rules changed meaning and code written against 1.0 may now be wrong:** BUT-1/BUT-2 (tier and intent compose for `btn-ghost` only - an intent standing alone *is* the filled tier, so `btn-outline btn-danger` was legal and is now dead markup CI rejects), and ROW-1 (settings is a form, not a list, and the media list it named does not exist). Added: ICO-1a, KEY-4a, WRD-1a, STA-2a, KEY-2a, KEY-2b, TYP-1a, EMP-1a, WRD-3a, and three open questions recorded rather than answered - SHP-3a, POP-4a, KEY-3a. Widened, not added: PLG-4a, which already existed and now covers a model's own folder and below. |

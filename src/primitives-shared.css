@@ -703,6 +703,43 @@
    fixed danger/warning/success. It travels red->yellow->green as the fraction climbs, since this
    is for "how far along," not "what state," which the fixed status colors elsewhere already
    handle correctly for their own case. */
+/* EMP-4: an indeterminate wait. It appears immediately with no delay threshold, because a spinner
+   that sometimes flashes is better than a UI that sometimes looks frozen -- so there is no
+   is-visible class here and nothing to schedule: a caller puts one in the DOM when the wait starts
+   and replaces it with the result. EMP-6 is the determinate case; use .progress whenever you can
+   count.
+     16px square so SHP-2's 50% is legal on it. The track is --border and the moving arc is --cyan,
+   so it reads on any surface without the caller choosing colours.
+     EMP-4 also says the animation stops when the spinner is not visible, and that needs no rule
+   here: per CSS Animations, display:none terminates animations on an element and its descendants,
+   and every place a spinner can be hidden in this app hides it that way (.detail-tab-panel, which
+   is where both of today's callers start). Verified in the browser, not assumed.
+     A spinner replaces text that a screen reader could read, so it carries its own name: callers
+   set role="status" and aria-label. */
+.spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--cyan);
+  border-radius: 50%;
+  animation: spinner-spin 0.7s linear infinite;
+}
+
+@keyframes spinner-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Someone who has asked the OS for less motion gets the shape without the spin: it still marks the
+   spot as busy, and role="status" still announces it. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
 /* STA-5: all three .progress elements in the app (the two manage panels' install bars and the
    export page's) start hidden and were each hidden with an inline style, two of them written from
    JS that had to know what display value to restore. The base rule is what all three already
@@ -715,7 +752,7 @@
      track is 8px tall, so a 4px radius is exactly half its short side and still fully rounds it.
      SHP-1 and SHP-3 cannot both be satisfied by anything 8px or thinner -- the one value SHP-1
      allows is the value SHP-3 bans. 4px here because it is the allowed value and the look does not
-     change; the rule gap is recorded in the conversion guide. */
+     change; the rule gap is SHP-3a in the rulebook. */
   border-radius: 4px;
   background: var(--bg-raised);
   border: 1px solid var(--border);

@@ -914,6 +914,17 @@ function setProgress(el, fraction) {
 // matches plugin_host::protocol::PluginSettingField (key/label/type/hint/placeholder/options) so
 // both flow through the exact same renderSettingRow() below; nothing downstream needs to know
 // "core" and "plugin" are different origins.
+// There is no Restore Defaults button, and that is a decision rather than an omission. The reason
+// usually given for one -- "the first adjustable layout setting is the first one someone can make
+// unusable" -- does not hold here: the panel floor is clamped to a usable range on load, so no value
+// reachable through the UI or by hand-editing can wedge the shell; the floor only applies WHILE
+// DRAGGING, so setting it to 480 moves nothing on its own; panels can still be closed from their
+// toggles at any floor; and Settings is a popup, not a panel, so it stays reachable whatever the
+// panels are doing. There is no unrecoverable state to recover from.
+//
+// If one is ever built, the hard part is not the button: it is deciding what "every setting" covers
+// -- the disabled-plugin list, each plugin's own config, the saved tab order -- which is a much less
+// obvious question than the floor made it look.
 const CORE_SETTINGS_SCHEMA = [
   {
     key: "devRunTargetFps",
@@ -1204,6 +1215,15 @@ async function handleRelayCall(sourceWindow, data) {
   }
 }
 
+// Not built, on purpose: a plugin can supply a popup's TARGET but not its CONTENT. `plugin-confirm`
+// is a fixed title/message/button shape, so "let a plugin ask its own question" has no answer today
+// beyond that one.
+//
+// The answer is not a content spec the host interprets -- that would mean the host rendering markup
+// it did not write, which is the one thing the sandbox exists to prevent. It is this function, with
+// the body being the plugin's own page: exactly the relay Settings, Modules, Plugins and Export
+// already run on, where the host supplies title and close chrome and never reads the inside. Worth
+// building when a plugin actually asks, not before.
 function contributeIframePopup(id, { title, forwardEvents }) {
   contribute("popups", {
     id,
@@ -1667,6 +1687,16 @@ function createManagerPage(config) {
     });
     wrap.appendChild(nav);
 
+    // role="status" + a name, because this replaces text a screen reader could otherwise read.
+    // A fresh element per caller: one node cannot be in two panels at once.
+    const makeSpinner = () => {
+      const el = document.createElement("span");
+      el.className = "spinner";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-label", "Loading");
+      return el;
+    };
+
     const panels = {};
     DETAIL_TABS.forEach((tab, i) => {
       const panel = document.createElement("div");
@@ -1680,8 +1710,12 @@ function createManagerPage(config) {
       Object.values(panels).forEach((p) => p.classList.toggle("is-active", p.id === `detail-tab-${e.detail.value}`));
     });
 
-    panels.overview.textContent = "Loading…";
-    panels.changelog.textContent = "Loading…";
+    // EMP-4: both of these wait on an IPC file read with no fraction to show, which is the
+    // indeterminate case. They were the word "Loading…", which is the thing EMP-4 exists to
+    // replace -- and they are the two callers GRD-4 wants before .spinner is a shared component
+    // rather than one surface's override.
+    panels.overview.appendChild(makeSpinner());
+    panels.changelog.appendChild(makeSpinner());
     renderContributionsPanel(panels.contributions, item);
 
     invoke("read_install_text_file", { folder: item.folder, relPath: "README.md" })
