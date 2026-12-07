@@ -917,7 +917,7 @@ function setProgress(el, fraction) {
 const CORE_SETTINGS_SCHEMA = [
   {
     key: "devRunTargetFps",
-    label: "Dev run target FPS",
+    label: "Dev Run Target FPS",
     type: "number",
     hint: "Frame rate used when running a project from the editor.",
     placeholder: "60",
@@ -927,7 +927,7 @@ const CORE_SETTINGS_SCHEMA = [
     // PANEL_FLOOR_MAX in src-tauri/src/settings.rs, which clamps a hand-edited settings.json; this
     // pair is what the field itself will let you type and step to.
     key: "panelFloor",
-    label: "Panel minimum size",
+    label: "Panel Minimum Size",
     type: "number",
     min: 100,
     max: 480,
@@ -1275,7 +1275,7 @@ function contributeNewProjectPopup() {
   contribute("popups", {
     id: "new-project",
     sourceType: "host",
-    title: "New project name",
+    title: "New Project Name",
     size: 360,
     mount(container, ctx) {
       const body = document.createElement("div");

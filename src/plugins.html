@@ -80,7 +80,7 @@
           const fields = [];
           const c = item.contributes || { panels: [], consoleTabs: [], viewers: [] };
           if (c.panels.length) fields.push({ label: "Panels", value: c.panels.map((p) => `${p.title} (${p.location})`).join(", ") });
-          if (c.consoleTabs.length) fields.push({ label: "Console tabs", value: c.consoleTabs.map((t) => t.title).join(", ") });
+          if (c.consoleTabs.length) fields.push({ label: "Console Tabs", value: c.consoleTabs.map((t) => t.title).join(", ") });
           if (c.viewers.length) fields.push({ label: "Viewers", value: c.viewers.map((v) => `${v.title} (${v.extensions.join(" ")})`).join(", ") });
           if (item.commands.length) fields.push({ label: "Commands", value: item.commands.map((cmd) => cmd.label).join(", ") });
           if (item.settings.length) fields.push({ label: "Settings", value: item.settings.map((s) => s.label).join(", ") });

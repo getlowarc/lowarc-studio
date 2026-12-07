@@ -197,7 +197,7 @@
           <h2>Navigation</h2>
           <div style="display: flex; gap: 40px; flex-wrap: wrap">
             <div>
-              <div class="field-label" style="margin-bottom: 8px">Sidebar tab</div>
+              <div class="field-label" style="margin-bottom: 8px">Sidebar Tab</div>
               <nav class="sidebar-nav" data-tabs style="width: 180px">
                 <button type="button" class="sidebar-tab is-active" data-tab-value="scene">
                   <svg viewBox="0 0 16 16" fill="none"><rect x="3" y="3" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.4" /></svg>
@@ -227,10 +227,10 @@
         <div class="section">
           <h2>Toast</h2>
           <div style="display: flex; gap: 12px; flex-wrap: wrap">
-            <button type="button" class="btn btn-md btn-outline" id="toast-info">Show info</button>
-            <button type="button" class="btn btn-md btn-outline" id="toast-warning">Show warning</button>
-            <button type="button" class="btn btn-md btn-confirm" id="toast-success">Show success</button>
-            <button type="button" class="btn btn-md btn-danger" id="toast-error">Show error</button>
+            <button type="button" class="btn btn-md btn-outline" id="toast-info">Show Info</button>
+            <button type="button" class="btn btn-md btn-outline" id="toast-warning">Show Warning</button>
+            <button type="button" class="btn btn-md btn-confirm" id="toast-success">Show Success</button>
+            <button type="button" class="btn btn-md btn-danger" id="toast-error">Show Error</button>
           </div>
         </div>
 
@@ -238,10 +238,10 @@
           <h2>Popup</h2>
           <p style="color: var(--fg-dim); font-size: 12px; margin: 0 0 12px">No named sizes: width is set per popup with a plain <code>style="width: …"</code> on <code>.popup</code>, the same way its title, body, and buttons are already set per instance. Always centered; when the body content runs taller than the viewport, only the body scrolls. The header and buttons stay put.</p>
           <div style="display: flex; gap: 12px; flex-wrap: wrap">
-            <button type="button" class="btn btn-md btn-outline" id="popup-sm-trigger">Open confirm (320px)</button>
-            <button type="button" class="btn btn-md btn-outline" id="popup-md-trigger">Open form (default)</button>
-            <button type="button" class="btn btn-md btn-outline" id="popup-lg-trigger">Open details (600px)</button>
-            <button type="button" class="btn btn-md btn-outline" id="popup-xl-trigger">Open changelog (tall + scrolling)</button>
+            <button type="button" class="btn btn-md btn-outline" id="popup-sm-trigger">Open Confirm (320px)</button>
+            <button type="button" class="btn btn-md btn-outline" id="popup-md-trigger">Open Form (default)</button>
+            <button type="button" class="btn btn-md btn-outline" id="popup-lg-trigger">Open Details (600px)</button>
+            <button type="button" class="btn btn-md btn-outline" id="popup-xl-trigger">Open Changelog (tall + scrolling)</button>
           </div>
         </div>
 
@@ -249,7 +249,7 @@
           <h2>Dropdowns</h2>
           <div class="field-grid">
             <div class="field">
-              <label class="field-label">Sort by (single-select)</label>
+              <label class="field-label">Sort By (single-select)</label>
               <div class="dropdown dropdown-full" data-dropdown data-open="false">
                 <button type="button" class="dropdown-trigger" data-dropdown-trigger>
                   <span class="dropdown-value placeholder" data-dropdown-value data-placeholder="Choose a field…">Choose a field…</span>
@@ -257,7 +257,7 @@
                 </button>
                 <div class="dropdown-menu" data-dropdown-menu>
                   <button type="button" class="dropdown-option" data-dropdown-option data-value="name" data-label="Name">Name</button>
-                  <button type="button" class="dropdown-option" data-dropdown-option data-value="date" data-label="Date modified">Date modified</button>
+                  <button type="button" class="dropdown-option" data-dropdown-option data-value="date" data-label="Date Modified">Date Modified</button>
                   <button type="button" class="dropdown-option" data-dropdown-option data-value="size" data-label="Size">Size</button>
                 </div>
               </div>
@@ -309,7 +309,7 @@
           <h2>Searchbar</h2>
           <div class="field-grid">
             <div class="field">
-              <label class="field-label">Find a module</label>
+              <label class="field-label">Find a Module</label>
               <div class="searchbar dropdown" id="module-search" data-open="false">
                 <span class="searchbar-icon">
                   <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.6" /><path d="M11 11L14.5 14.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
@@ -326,7 +326,7 @@
           <h2>Inputs</h2>
           <div class="field-grid">
             <div class="field">
-              <label class="field-label" for="in-standard">Project name</label>
+              <label class="field-label" for="in-standard">Project Name</label>
               <input id="in-standard" class="input" type="text" placeholder="my-game" />
             </div>
 
@@ -365,7 +365,7 @@
       contribute("popups", {
         id: "popup-sm-example",
         sourceType: "host",
-        title: "Delete module?",
+        title: "Delete Module?",
         size: 320,
         mount(container, ctx) {
           const body = document.createElement("div");
@@ -394,7 +394,7 @@
       contribute("popups", {
         id: "popup-md-example",
         sourceType: "host",
-        title: "New project name",
+        title: "New Project Name",
         mount(container, ctx) {
           const body = document.createElement("div");
           body.className = "popup-body";
@@ -430,7 +430,7 @@
       contribute("popups", {
         id: "popup-lg-example",
         sourceType: "host",
-        title: "Module details",
+        title: "Module Details",
         size: 600,
         mount(container, ctx) {
           const body = document.createElement("div");

@@ -235,7 +235,7 @@
       contribute("popups", {
         id: "run-config",
         sourceType: "host",
-        title: "Run configuration",
+        title: "Run Configuration",
         size: 460,
         mount(container, ctx) {
           const projectPath = ctx.target.projectPath;
@@ -252,7 +252,7 @@
           entryField.className = "field";
           const entryLabel = document.createElement("div");
           entryLabel.className = "field-label";
-          entryLabel.textContent = "Entry file";
+          entryLabel.textContent = "Entry File";
           entryField.appendChild(entryLabel);
 
           const entryRow = document.createElement("div");
@@ -509,7 +509,7 @@
       contribute("popups", {
         id: "confirm-close-dirty",
         sourceType: "host",
-        title: "Unsaved changes",
+        title: "Unsaved Changes",
         size: 360,
         mount(container, ctx) {
           const body = document.createElement("div");
@@ -536,7 +536,7 @@
       contribute("popups", {
         id: "confirm-close-app",
         sourceType: "host",
-        title: "Unsaved changes",
+        title: "Unsaved Changes",
         size: 380,
         mount(container, ctx) {
           const body = document.createElement("div");

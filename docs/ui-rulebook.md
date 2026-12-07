@@ -461,15 +461,27 @@ names, column headers:
 > Delete Module, Open Folder, Save All, Run Configuration, New File
 
 Capitalise every word except articles (*a*, *an*, *the*), coordinating conjunctions (*and*, *but*,
-*or*, *nor*), and short prepositions (*in*, *on*, *at*, *to*, *of*, *for*, *by*, *with*) - unless the
+*or*, *nor*), and short prepositions (*as*, *in*, *on*, *at*, *to*, *of*, *for*, *by*, *with*) - unless the
 word is first or last.
 
-> Save As, Open in New Tab, Export to Folder, Check for Updates
+> Save As, Save as Preset, Open in New Tab, Export to Folder, Check for Updates
 
-**Sentence case** - toasts, errors, hints, empty states, tooltips, descriptions, and anything that
+**Sentence case** - toasts, errors, hints, empty states, descriptions, and anything that
 reads as a sentence:
 
 > Nothing to display, No file open, Could not read module.json: line 4, column 12
+
+**WRD-1a.** A tooltip takes the case of the job it is doing, which is why it is not in either list
+above. On an icon-only control the tooltip *is* that control's name, so it is a label: "New
+Terminal", "Toggle Console". A tooltip that explains or states something is a sentence, the same as
+a hint. ICO-6 requires an icon-only control to carry both a tooltip and an `aria-label`, and those
+two must not disagree: same words, same case. The `aria-label` may be the more specific of the two,
+naming what the control acts on, because it is read without the surrounding context a tooltip is
+seen in - a tooltip reading "Close" beside an `aria-label` reading "Close Panel" is right, and the
+visible wording is still contained in the spoken one. What is not allowed is the same words in two
+cases. Before this rule existed `#console-expand` carried `data-tooltip="Maximize Console"` and
+`aria-label="Maximize console"` on the same element, and the three menu-bar toggles read sentence
+case while the menu items doing the identical thing read Title Case.
 
 **WRD-2.** A button label is a verb phrase naming what happens: "Save", "Delete Module", "Open
 Folder". Never "OK", never "Submit".
@@ -580,7 +592,7 @@ writing its rule here first.
 - [ ] Radius is 4px, 8px or 50% on a square. No pills (SHP-1, SHP-3)
 - [ ] Buttons: one tier, at most one intent, one of three sizes (BUT-2, BUT-5)
 - [ ] One `btn-main` per surface (BUT-3)
-- [ ] Icon-only buttons have `aria-label` and a tooltip (BUT-4, ICO-6)
+- [ ] Icon-only buttons have `aria-label` and a tooltip that do not disagree (BUT-4, ICO-6, WRD-1a)
 - [ ] Every icon came from the icon sheet (ICO-2, ICO-3)
 - [ ] Lists use the row component; labels truncate with a tooltip (ROW-1, ROW-4)
 - [ ] A new trailing-slot control is measured against the row, not assumed to fit (ROW-5)

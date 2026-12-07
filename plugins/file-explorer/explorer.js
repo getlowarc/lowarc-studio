@@ -573,7 +573,7 @@ function beginCreate(dir, isDir) {
 // path the Delete button meant) went with them, because the awaited result already carries it.
 async function beginDelete(path) {
   const ok = await window.lowarc.openPopup("plugin-confirm", {
-    title: "Delete file?",
+    title: "Delete File?",
     message: `This deletes "${baseName(path)}" from disk. This can't be undone.`,
     confirmLabel: "Delete",
     danger: true,
@@ -634,7 +634,7 @@ document.getElementById("open-draft-btn").addEventListener("click", async () => 
 // you last clicked it can be armed by one click and fired by a second aimed at the old label.
 document.getElementById("revert-btn").addEventListener("click", async () => {
   const ok = await window.lowarc.openPopup("plugin-confirm", {
-    title: "Revert draft?",
+    title: "Revert Draft?",
     message: "This discards every edit in this draft and restores the files on disk. This can't be undone.",
     confirmLabel: "Revert",
     danger: true,

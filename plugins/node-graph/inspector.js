@@ -174,7 +174,7 @@ hasOutputCheckbox.addEventListener("change", () => commit({ hasOutput: hasOutput
 
 attachFileBtn.addEventListener("click", async () => {
   if (!current) return;
-  const path = await window.lowarc.pickOpenFile({ title: "Attach a file", defaultPath: root || undefined });
+  const path = await window.lowarc.pickOpenFile({ title: "Attach a File", defaultPath: root || undefined });
   if (!path) return;
   current.files.push(path);
   renderFiles();
