@@ -400,7 +400,7 @@ spinner whenever you can count.
 **ICO-1.** Icons are SVG with `currentColor`. Never a font glyph, never an emoji, never an image file
 for a UI icon.
 
-**ICO-2.** **Every icon comes from the icon sheet**, `src/icons-shared.js`, which holds the path data
+**ICO-2.** **Every icon comes from the icon sheet**, `src/ui-icons-shared.js`, which holds the path data
 for all of them in one place. It reaches plugins the same way `dropdown-shared.js` and
 `format-shared.js` do: `include_str!`'d by `src-tauri/src/plugin_assets.rs` and served at a virtual
 path. An SVG sprite file is not an option, because `<use href="icons.svg#name">` is blocked by the
@@ -409,7 +409,35 @@ plugin CSP's `default-src 'none'`.
 **ICO-3.** A new icon goes in the sheet first, named, and is used from there. Never paste path data
 into a panel.
 
-**ICO-4.** One `.chevron`, one `.file-icon`, both in `primitives-shared.css`.
+**ICO-4.** One copy of a glyph's path data, which lives in the sheet. Several *classes* may draw
+the same glyph when they are different positions rather than different copies: today
+`.list-row-marker.is-chevron` (a row's expand marker), `.dropdown-chevron` (a trigger's affordance)
+and `.dropdown-menu-group-chevron` (a 16px square toggle on a menu divider) are three positions,
+and folding them would give a dropdown trigger a 16px box and a border-radius it has no use for.
+
+This rule used to read "one `.chevron`, one `.file-icon`, both in `primitives-shared.css`", and
+converting it showed that asked for the wrong thing twice. The chevron was six hand-drawn copies of
+one glyph, five of which had drifted to stroke 1.7 against the sheet's 1.4 - the duplication was in
+the path data, not the class names. And there is only one `.file-icon`, in a **generated** vendor
+file, so the rule as written demanded a move that re-vendoring would undo.
+
+The file icon is still an unresolved conflict with ICO-1, not a conversion that has been skipped:
+it is a webfont glyph (`font-family: "lowarc-seti"`, `content: "\E001"`, served as `seti.woff`),
+ICO-1 says never a font glyph and carries no vendor exception, and the replacement is 178
+file-type icons rather than a rename. Either ICO-1 grows a carve-out or Seti goes.
+Converting the rest of it took the app from 93 inline `<svg>` bodies to 7, of which 3 are vendored
+Monaco. What is left is four glyphs the sheet does not have: a second plug (plugin-hosting.js), a
+rounded square and a comment false-positive (primitives.js), and a music note drawn on a 24-unit
+grid (media-viewer.js). An unknown name is now a CI failure rather than a silent gap:
+`scripts/check-ui-icons.cjs` checks `data-icon="name"` as well as `lowarcIcon("name")`, because
+hydration leaves an unknown name as an empty `<svg>` that renders as a correctly-sized hole and
+reads as a CSS bug rather than a typo.
+
+One thing the sweep surfaced is a decision, not a conversion: the sheet holds two glyphs that both
+mean settings - `settings` (a gear, used by the editor toolbar) and `list` (sliders, used by the
+welcome screen and the gallery, all four of those labelled Settings). That is not ICO-4 duplication,
+since the path data differs, but shipping both means the same intent has two pictures, and `list` is
+a name that describes the lines while ignoring the knobs.
 
 **ICO-5.** 16px viewBox, sized by CSS.
 
@@ -611,7 +639,7 @@ If you are building something in the left column, use the right column.
 | Checkbox | `checkbox-row` + `checkbox-box` | " |
 | Number entry | `numeric-input` | " |
 | Panel control strip | `toolbar` | " |
-| Any icon | the icon sheet | `src/icons-shared.js` |
+| Any icon | the icon sheet | `src/ui-icons-shared.js` |
 | Chevron, file icon | `chevron`, `file-icon` | `primitives-shared.css` |
 | Tooltip | `tooltip-popup` + `initTooltips()` | " |
 | Determinate progress | `progress` | " |

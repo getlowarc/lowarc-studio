@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="__lowarc.css" />
 <link rel="stylesheet" href="__lowarc-primitives.css" />
 <link rel="stylesheet" href="__lowarc-theme.css" />
+<script src="__lowarc-ui-icons.js"></script>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); }
@@ -109,15 +110,15 @@
       <div class="numeric-input">
         <input type="text" inputmode="numeric" id="ng-x-input" step="1" placeholder="X" aria-label="X Position" />
         <div class="numeric-steppers">
-          <button type="button" class="stepper-up" aria-label="Increase X"><svg viewBox="0 0 16 16" width="8" height="8"><path d="M8 5l4.5 6.5h-9z" fill="currentColor" /></svg></button>
-          <button type="button" class="stepper-down" aria-label="Decrease X"><svg viewBox="0 0 16 16" width="8" height="8"><path d="M8 11L3.5 4.5h9z" fill="currentColor" /></svg></button>
+          <button type="button" class="stepper-up" aria-label="Increase X"><svg viewBox="0 0 16 16" width="8" height="8" data-icon="caret-up"></svg></button>
+          <button type="button" class="stepper-down" aria-label="Decrease X"><svg viewBox="0 0 16 16" width="8" height="8" data-icon="caret-down"></svg></button>
         </div>
       </div>
       <div class="numeric-input">
         <input type="text" inputmode="numeric" id="ng-y-input" step="1" placeholder="Y" aria-label="Y Position" />
         <div class="numeric-steppers">
-          <button type="button" class="stepper-up" aria-label="Increase Y"><svg viewBox="0 0 16 16" width="8" height="8"><path d="M8 5l4.5 6.5h-9z" fill="currentColor" /></svg></button>
-          <button type="button" class="stepper-down" aria-label="Decrease Y"><svg viewBox="0 0 16 16" width="8" height="8"><path d="M8 11L3.5 4.5h9z" fill="currentColor" /></svg></button>
+          <button type="button" class="stepper-up" aria-label="Increase Y"><svg viewBox="0 0 16 16" width="8" height="8" data-icon="caret-up"></svg></button>
+          <button type="button" class="stepper-down" aria-label="Decrease Y"><svg viewBox="0 0 16 16" width="8" height="8" data-icon="caret-down"></svg></button>
         </div>
       </div>
     </div>
@@ -134,7 +135,7 @@
       <span class="field-label">Input</span>
       <label class="checkbox-row">
         <input type="checkbox" id="ng-has-input" />
-        <span class="checkbox-box"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+        <span class="checkbox-box"><svg viewBox="0 0 16 16" fill="none" data-icon="check"></svg></span>
       </label>
     </div>
     <div class="ng-connected-list" id="ng-inputs-list"></div>
@@ -145,7 +146,7 @@
       <span class="field-label">Output</span>
       <label class="checkbox-row">
         <input type="checkbox" id="ng-has-output" />
-        <span class="checkbox-box"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+        <span class="checkbox-box"><svg viewBox="0 0 16 16" fill="none" data-icon="check"></svg></span>
       </label>
     </div>
     <div class="ng-connected-list" id="ng-outputs-list"></div>

@@ -105,11 +105,13 @@ for (const f of files) {
   if (path.basename(f) === "ui-icons-shared.js") continue;
   const src = fs.readFileSync(f, "utf8");
   const rel = path.relative(ROOT, f).split(path.sep).join("/");
-  for (const m of src.matchAll(/lowarcIcon(?:Element|Markup)?\(\s*["'`]([^"'`]+)["'`]/g)) {
-    callSites++;
-    if (!Object.prototype.hasOwnProperty.call(ICONS, m[1])) {
-      const line = src.slice(0, m.index).split("\n").length;
-      fail(`${rel}:${line} asks for icon "${m[1]}", which is not in the sheet`);
+  for (const re of [/lowarcIcon(?:Element|Markup)?\(\s*["'`]([^"'`]+)["'`]/g, /data-icon="([^"]+)"/g]) {
+    for (const m of src.matchAll(re)) {
+      callSites++;
+      if (!Object.prototype.hasOwnProperty.call(ICONS, m[1])) {
+        const line = src.slice(0, m.index).split("\n").length;
+        fail(`${rel}:${line} asks for icon "${m[1]}", which is not in the sheet`);
+      }
     }
   }
 }

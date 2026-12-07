@@ -1075,10 +1075,10 @@
 
         <div class="searchbar dropdown menu-bar-search" id="command-center-search" data-open="false">
           <span class="searchbar-icon">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.6" /><path d="M11 11L14.5 14.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" data-icon="search"></svg>
           </span>
           <input type="text" class="input" placeholder="Search" autocomplete="off" />
-          <button type="button" class="searchbar-clear" data-tooltip="Clear" aria-label="Clear"><svg viewBox="0 0 16 16" width="12" height="12" fill="none"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg></button>
+          <button type="button" class="searchbar-clear" data-tooltip="Clear" aria-label="Clear"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" data-icon="close"></svg></button>
           <div class="dropdown-menu" data-dropdown-menu></div>
         </div>
 
@@ -1087,35 +1087,35 @@
         <div class="menu-bar-right">
           <div class="transport-controls">
             <button type="button" class="btn btn-icon-only btn-sm btn-main" data-tooltip="Run" aria-label="Run" id="run-btn">
-              <svg viewBox="0 0 16 16" fill="none"><path d="M5 3.5l8 4.5-8 4.5v-9z" fill="currentColor" /></svg>
+              <svg viewBox="0 0 16 16" fill="none" data-icon="play"></svg>
             </button>
             <button type="button" class="btn btn-icon-only btn-sm btn-ghost" data-tooltip="Pause" aria-label="Pause" id="pause-btn">
-              <svg viewBox="0 0 16 16" fill="none"><rect x="4" y="3.5" width="3" height="9" rx="0.5" fill="currentColor" /><rect x="9" y="3.5" width="3" height="9" rx="0.5" fill="currentColor" /></svg>
+              <svg viewBox="0 0 16 16" fill="none" data-icon="pause"></svg>
             </button>
             <button type="button" class="btn btn-icon-only btn-sm btn-ghost" data-tooltip="Stop" aria-label="Stop" id="stop-btn">
-              <svg viewBox="0 0 16 16" fill="none"><rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor" /></svg>
+              <svg viewBox="0 0 16 16" fill="none" data-icon="stop"></svg>
             </button>
           </div>
           <button type="button" class="menu-bar-icon" id="toggle-split" data-tooltip="Split Editor" aria-label="Split Editor" aria-pressed="false">
-            <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.3" /><path d="M8 3v10" stroke="currentColor" stroke-width="1.3" /></svg>
+            <svg viewBox="0 0 16 16" fill="none" data-icon="split-vertical"></svg>
           </button>
           <button type="button" class="menu-bar-icon" id="toggle-console" data-tooltip="Toggle Console" aria-label="Toggle Console" aria-pressed="false">
-            <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.3" /><path d="M2 10h12" stroke="currentColor" stroke-width="1.3" /></svg>
+            <svg viewBox="0 0 16 16" fill="none" data-icon="panel-bottom"></svg>
           </button>
           <button type="button" class="menu-bar-icon" id="toggle-right" data-tooltip="Toggle Inspector" aria-label="Toggle Inspector" aria-pressed="false">
-            <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.3" /><path d="M10 3v10" stroke="currentColor" stroke-width="1.3" /></svg>
+            <svg viewBox="0 0 16 16" fill="none" data-icon="panel-right"></svg>
           </button>
         </div>
 
         <div class="titlebar-controls">
           <button type="button" class="titlebar-btn" id="win-minimize" data-tooltip="Minimize" aria-label="Minimize">
-            <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
+            <svg viewBox="0 0 16 16" fill="none" data-icon="window-minimize"></svg>
           </button>
           <button type="button" class="titlebar-btn" id="win-maximize" data-tooltip="Maximize" aria-label="Maximize">
-            <svg viewBox="0 0 16 16" fill="none"><rect x="3.5" y="3.5" width="9" height="9" rx="0.5" stroke="currentColor" stroke-width="1.3" /></svg>
+            <svg viewBox="0 0 16 16" fill="none" data-icon="window-maximize"></svg>
           </button>
           <button type="button" class="titlebar-btn titlebar-btn-close" id="win-close" data-tooltip="Close" aria-label="Close">
-            <svg viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+            <svg viewBox="0 0 16 16" fill="none" data-icon="close"></svg>
           </button>
         </div>
       </div>
@@ -1140,7 +1140,7 @@
              explicit placement. Opens through the shared .floating-menu overlay too (see
              openNotificationPanel below), same as the two triggers under it. -->
         <button type="button" class="rail-item" id="bell-trigger" data-tooltip="Notifications" aria-label="Notifications">
-          <svg viewBox="0 0 16 16" fill="none"><path d="M8 1.8c-2 0-3.5 1.6-3.5 3.6v2.1c0 .5-.2 1-.6 1.4l-.7.7c-.5.5-.1 1.4.6 1.4h8.4c.7 0 1.1-.9.6-1.4l-.7-.7c-.4-.4-.6-.9-.6-1.4V5.4c0-2-1.5-3.6-3.5-3.6Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" /><path d="M6.5 13.2a1.5 1.5 0 0 0 3 0" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" /></svg>
+          <svg viewBox="0 0 16 16" fill="none" data-icon="bell"></svg>
           <span class="rail-badge" id="bell-badge"></span>
         </button>
 
@@ -1150,11 +1150,11 @@
              to need a bespoke "open rightward, bottom-anchored" CSS override to avoid running off
              the window; the overlay clamps to the real viewport instead, so no override is needed. -->
         <button type="button" class="rail-item" id="account-menu-trigger" data-tooltip="Account" aria-label="Account" aria-haspopup="true" aria-expanded="false">
-          <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.3" /><circle cx="8" cy="6.4" r="2" stroke="currentColor" stroke-width="1.3" /><path d="M3.9 12.3c.7-1.9 2.3-2.9 4.1-2.9s3.4 1 4.1 2.9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" /></svg>
+          <svg viewBox="0 0 16 16" fill="none" data-icon="account"></svg>
         </button>
 
         <button type="button" class="rail-item" id="settings-menu-trigger" data-tooltip="Settings" aria-label="Settings" aria-haspopup="true" aria-expanded="false">
-          <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.3" /><path d="M8 1.6v1.6M8 12.8v1.6M14.4 8h-1.6M3.2 8H1.6M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1M12.4 12.4l-1.1-1.1M4.7 4.7L3.6 3.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" /></svg>
+          <svg viewBox="0 0 16 16" fill="none" data-icon="settings"></svg>
         </button>
       </nav>
 
@@ -1190,7 +1190,7 @@
         <div class="side-panel-header">
           <h2>Inspector</h2>
           <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-danger" id="right-panel-close" data-tooltip="Close" aria-label="Close Panel">
-            <svg viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+            <svg viewBox="0 0 16 16" fill="none" data-icon="close"></svg>
           </button>
         </div>
         <div class="side-panel-body" id="right-panel-body"></div>
@@ -1212,13 +1212,13 @@
                case (default shell) should be a single click, not open-menu-then-pick. -->
           <div class="console-session-controls" id="console-session-controls">
             <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-confirm" id="console-new-session" data-tooltip="New Terminal" aria-label="New Terminal">
-              <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
+              <svg viewBox="0 0 16 16" fill="none" data-icon="plus"></svg>
             </button>
             <!-- Renders through .floating-menu (see openMenuFromTrigger): the console sits at the
                  bottom of the window, another edge that used to need a bespoke "open upward"
                  override; the overlay clamps automatically instead. -->
             <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-warning" id="console-session-menu-trigger" data-tooltip="New Terminal With…" aria-label="New Terminal With…" aria-haspopup="true" aria-expanded="false">
-              <svg viewBox="0 0 16 16" fill="none"><circle cx="3.2" cy="8" r="1.2" fill="currentColor" /><circle cx="8" cy="8" r="1.2" fill="currentColor" /><circle cx="12.8" cy="8" r="1.2" fill="currentColor" /></svg>
+              <svg viewBox="0 0 16 16" fill="none" data-icon="more-horizontal"></svg>
             </button>
           </div>
 
@@ -1228,17 +1228,17 @@
                is specifically for the one console tab with no plugin/UI of its own to put a Clear
                control in. -->
           <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-warning" id="console-clear-run" data-tooltip="Clear" aria-label="Clear">
-            <svg viewBox="0 0 16 16" fill="none"><path d="M3 5h10M6.5 5V3.5a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1V5M4.5 5l.5 8a1 1 0 0 0 1 .9h4a1 1 0 0 0 1-.9l.5-8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <svg viewBox="0 0 16 16" fill="none" data-icon="trash"></svg>
           </button>
 
           <div class="console-header-divider"></div>
 
           <!-- Permanent, like Close: not scoped to any one console tab. -->
           <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-info" id="console-expand" data-tooltip="Maximize Console" aria-label="Maximize Console" aria-pressed="false">
-            <svg viewBox="0 0 16 16" fill="none"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <svg viewBox="0 0 16 16" fill="none" data-icon="expand"></svg>
           </button>
           <button type="button" class="btn btn-icon-only btn-sm btn-ghost btn-danger" id="console-close" data-tooltip="Close" aria-label="Close Console">
-            <svg viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+            <svg viewBox="0 0 16 16" fill="none" data-icon="close"></svg>
           </button>
         </div>
         <div class="console-body" id="console-body">

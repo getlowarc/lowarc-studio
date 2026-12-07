@@ -351,14 +351,13 @@
           addBtn.type = "button";
           addBtn.className = "btn btn-sm btn-outline btn-icon-only";
           addBtn.dataset.tooltip = `Add ${config.nounSingular}…`;
-          addBtn.innerHTML = '<svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>';
+          addBtn.innerHTML = window.lowarcIcon("plus");
 
           const marketplaceBtn = document.createElement("button");
           marketplaceBtn.type = "button";
           marketplaceBtn.className = "btn btn-sm btn-outline btn-icon-only";
           marketplaceBtn.dataset.tooltip = `Browse the ${config.nounSingular} marketplace`;
-          marketplaceBtn.innerHTML =
-            '<svg viewBox="0 0 16 16" fill="none"><path d="M2.5 5.5 3.5 2h9l1 3.5M2.5 5.5v7a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-7M2.5 5.5h11M6 5.5v1.5a2 2 0 0 0 4 0V5.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+          marketplaceBtn.innerHTML = window.lowarcIcon("marketplace");
           marketplaceBtn.addEventListener("click", () => {
             showPopup(config.popupId, { url: `${config.pageFile}?tab=marketplace` });
           });
@@ -508,13 +507,12 @@
         sourceType: "host",
         label: "Modules",
         order: -20,
-        iconHtml:
-          '<svg viewBox="0 0 16 16" fill="none"><path d="M8 2l5.5 3.2v5.6L8 14l-5.5-3.2V5.2L8 2Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" /><path d="M8 8v6M8 8L2.5 4.8M8 8l5.5-3.2" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" /></svg>',
+        iconHtml: window.lowarcIcon("cube"),
         mount: moduleManagerPanel.mount,
         onShow: moduleManagerPanel.onShow,
       });
 
-      const FALLBACK_RAIL_ICON_SVG = '<svg viewBox="0 0 16 16" fill="none"><rect x="3" y="3" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.3" /></svg>';
+      const FALLBACK_RAIL_ICON_SVG = window.lowarcIcon("square-rounded");
 
       // Fetched as raw text over IPC (read_plugin_asset) rather than used as an <img src="..."> —
       // inlining it as a real <svg> lets it inherit currentColor for free, the same as the

@@ -104,8 +104,7 @@
             // Backspace on the focused tab itself (see the keydown handler above) is the keyboard
             // equivalent.
             close.tabIndex = -1;
-            close.innerHTML =
-              '<svg viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>';
+            close.innerHTML = window.lowarcIcon("close");
             close.addEventListener("click", (e) => {
               // Without this, the click bubbles up to the tab bar and the primitive's own
               // delegation would treat it as "activate this tab" too, right as it's closing.

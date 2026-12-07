@@ -5,14 +5,15 @@
 // instead of auto-init, and a toast has no fixed markup to init, being created on demand.
 
 // The one checkmark glyph this app uses: a checkbox's own check, a menu's checked-item indicator
-// (menus.js), a manager panel's "Enabled" checkbox (plugin-hosting.js). Defined once here (loads
-// first, see editor.html's script order) rather than hand-copied at each of those.
-const CHECKMARK_SVG = '<svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
-// Same X glyph plugins/terminal/terminal.js, plugins/debugger/debugger.js, and
-// plugins/node-graph/inspector.js each already declare their own copy of (as DELETE_SVG). Those
-// are separate sandboxed plugin documents with no shared module system to pull this from, but a
-// host-side Remove control has no such excuse, so it lives here once.
-const DELETE_SVG = '<svg viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>';
+// (menus.js), a manager panel's "Enabled" checkbox (plugin-hosting.js). The geometry itself lives
+// in the icon sheet (ui-icons-shared.js, which every page loads before this one); this is just the
+// name those three call sites share.
+const CHECKMARK_SVG = window.lowarcIcon("check");
+// Same X glyph plugins/terminal/terminal.js and plugins/debugger/debugger.js each still declare
+// their own copy of (as DELETE_SVG). They are separate sandboxed plugin documents, but that is no
+// longer a reason to redraw it: a plugin can link __lowarc-ui-icons.js and call lowarcIcon("close"),
+// which is what plugins/node-graph/inspector.js now does.
+const DELETE_SVG = window.lowarcIcon("close");
 
 // Appends a popup's .popup-actions row. buttons is [{label, variant, onClick}] in the order they
 // should read left to right, and a falsy entry is skipped so a conditional button can be written
@@ -771,8 +772,7 @@ function showPopup(id, target) {
     closeBtn.className = "popup-close";
     closeBtn.dataset.tooltip = "Close";
     closeBtn.setAttribute("aria-label", "Close");
-    closeBtn.innerHTML =
-      '<svg viewBox="0 0 16 16" width="14" height="14" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>';
+    closeBtn.innerHTML = window.lowarcIcon("close", { size: 14 });
     header.appendChild(h2);
     header.appendChild(closeBtn);
     box.appendChild(header);
@@ -1046,7 +1046,7 @@ function renderSettingRow(entry, value, onCommit) {
     const wrap = document.createElement("div");
     wrap.className = "numeric-input";
     wrap.innerHTML =
-      '<input type="text" inputmode="numeric" /><div class="numeric-steppers"><button type="button" class="stepper-up" aria-label="Increase"><svg viewBox="0 0 16 16" width="8" height="8"><path d="M8 5l4.5 6.5h-9z" fill="currentColor" /></svg></button><button type="button" class="stepper-down" aria-label="Decrease"><svg viewBox="0 0 16 16" width="8" height="8"><path d="M8 11L3.5 4.5h9z" fill="currentColor" /></svg></button></div>';
+      '<input type="text" inputmode="numeric" /><div class="numeric-steppers"><button type="button" class="stepper-up" aria-label="Increase">' + window.lowarcIcon("caret-up", { size: 8 }) + '</button><button type="button" class="stepper-down" aria-label="Decrease">' + window.lowarcIcon("caret-down", { size: 8 }) + '</button></div>';
     const input = wrap.querySelector("input");
     input.value = value;
     if (entry.placeholder) input.placeholder = entry.placeholder;
@@ -1942,8 +1942,8 @@ function createManagerPage(config) {
 // decorations:false (that's a whole-window setting, not per-page, so every page draws its own).
 // Expects #win-minimize / #win-maximize / #win-close to already be in the DOM.
 
-const MAXIMIZE_ICON = '<svg viewBox="0 0 16 16" fill="none"><rect x="3.5" y="3.5" width="9" height="9" rx="0.5" stroke="currentColor" stroke-width="1.3" /></svg>';
-const RESTORE_ICON = '<svg viewBox="0 0 16 16" fill="none"><rect x="5.5" y="2.5" width="8" height="8" rx="0.5" stroke="currentColor" stroke-width="1.3" /><path d="M3 5.5v7a1 1 0 001 1h7" stroke="currentColor" stroke-width="1.3" /></svg>';
+const MAXIMIZE_ICON = window.lowarcIcon("window-maximize");
+const RESTORE_ICON = window.lowarcIcon("window-restore");
 
 // beforeClose (optional): an async () => boolean, awaited before the window actually closes —
 // false cancels it. Only the editor passes one (unsaved files / an open Draft with real changes);

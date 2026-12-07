@@ -210,15 +210,66 @@
     return wrap.firstElementChild;
   }
 
+  // ICO-3 has a hole that keeps refilling: static markup cannot call a function, so every page
+  // with a hand-written toolbar pastes path data instead, and those copies then drift. The chevron
+  // pass found one glyph duplicated six times with five of them at the wrong stroke width, and
+  // fixed it by having initDropdowns() fill an empty .dropdown-chevron. That works, but it is one
+  // filler per class and the next hand-written icon needs the next filler.
+  //
+  // This is that mechanism once, for any icon. Put data-icon on an element and the sheet fills it.
+  //
+  // On an <svg> it fills the inner markup and nothing else, which is the form the sweep uses:
+  //
+  //   <svg viewBox="0 0 16 16" fill="none" width="12" height="12" data-icon="close"></svg>
+  //
+  // That keeps the DOM shape identical to the pasted icon it replaces -- same element, same
+  // classes, same attributes -- so nothing that styles or measures it can tell the difference.
+  // Wrapping the icon in a <span> instead would have been less markup and a worse idea: every
+  // `.btn svg` rule still matches through a wrapper, but the wrapper becomes the flex item in
+  // place of the svg, which is a layout change hiding inside a refactor.
+  //
+  // On any other element it writes a whole <svg>, with data-icon-size matching iconSvg's `size`.
+  //
+  // Only ever fills an EMPTY element, so a caller that supplied its own markup is left alone, and
+  // so running it twice is harmless -- it has to be, because pages mount content after load.
+  function hydrateIcons(root) {
+    var scope = root || (typeof document !== "undefined" ? document : null);
+    if (!scope || !scope.querySelectorAll) return;
+    var nodes = scope.querySelectorAll("[data-icon]");
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.firstElementChild) continue;
+      var name = el.getAttribute("data-icon");
+      if (String(el.tagName).toLowerCase() === "svg") {
+        el.innerHTML = iconMarkup(name);
+      } else {
+        var size = el.getAttribute("data-icon-size");
+        el.innerHTML = iconSvg(name, size ? { size: size } : undefined);
+      }
+    }
+  }
+
   if (typeof window !== "undefined") {
     window.lowarcIcon = iconSvg;
+    window.lowarcHydrateIcons = hydrateIcons;
     window.lowarcIconElement = iconElement;
     window.lowarcIconMarkup = iconMarkup;
     window.lowarcIconNames = Object.keys(ICONS);
+
+    // Run once for the page's own static markup, so no page has to wire this up and no page can
+    // forget to. Anything mounted later is built by JS, which calls lowarcIcon directly -- and if
+    // it would rather write markup, it can call window.lowarcHydrateIcons(itsRoot) afterwards.
+    if (typeof document !== "undefined") {
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", function () { hydrateIcons(document); });
+      } else {
+        hydrateIcons(document);
+      }
+    }
   }
 
   // So the sheet can be checked from node without a browser. See scripts/check-ui-icons.cjs.
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { ICONS: ICONS, iconSvg: iconSvg, iconMarkup: iconMarkup, STROKE: S };
+    module.exports = { ICONS: ICONS, iconSvg: iconSvg, iconMarkup: iconMarkup, hydrateIcons: hydrateIcons, STROKE: S };
   }
 })();
