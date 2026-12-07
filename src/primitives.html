@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <script src="theme.js"></script>
-    <title>LowArc Studio — Primitives</title>
+    <title>LowArc Studio: Primitives</title>
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="primitives-shared.css" />
     <link rel="stylesheet" href="primitives.css" />
@@ -236,7 +236,7 @@
 
         <div class="section">
           <h2>Popup</h2>
-          <p style="color: var(--fg-dim); font-size: 12px; margin: 0 0 12px">No named sizes — width is set per popup with a plain <code>style="width: …"</code> on <code>.popup</code>, the same way its title, body, and buttons are already set per instance. Always centered; when the body content runs taller than the viewport, only the body scrolls — the header and buttons stay put.</p>
+          <p style="color: var(--fg-dim); font-size: 12px; margin: 0 0 12px">No named sizes: width is set per popup with a plain <code>style="width: …"</code> on <code>.popup</code>, the same way its title, body, and buttons are already set per instance. Always centered; when the body content runs taller than the viewport, only the body scrolls. The header and buttons stay put.</p>
           <div style="display: flex; gap: 12px; flex-wrap: wrap">
             <button type="button" class="btn btn-md btn-outline" id="popup-sm-trigger">Open confirm (320px)</button>
             <button type="button" class="btn btn-md btn-outline" id="popup-md-trigger">Open form (default)</button>
@@ -436,8 +436,8 @@
           const body = document.createElement("div");
           body.className = "popup-body";
           body.innerHTML =
-            '<p style="margin-top: 0">Physics — a 2D rigid-body solver with collision detection, joints, and a fixed-timestep integrator. Depends on nothing else in the module store.</p>' +
-            '<p style="margin-bottom: 0">This is a wider popup — the kind of size a details or settings panel needs instead of a short prompt.</p>';
+            '<p style="margin-top: 0">Physics: a 2D rigid-body solver with collision detection, joints, and a fixed-timestep integrator. Depends on nothing else in the module store.</p>' +
+            '<p style="margin-bottom: 0">This is a wider popup, the kind of size a details or settings panel needs instead of a short prompt.</p>';
           container.appendChild(body);
 
           const actions = document.createElement("div");
@@ -461,12 +461,12 @@
           const body = document.createElement("div");
           body.className = "popup-body";
           body.innerHTML =
-            '<p style="margin-top: 0">Width is a plain `size` here (720) — there\'s no named size this popup is picking from, same as its title and buttons are just set directly for this instance.</p>' +
-            "<p><strong>0.4.0</strong> — Added the checkbox-dropdown multiselect. Searchbar now closes on outside click. Fixed the numeric input stepper not respecting its max.</p>" +
-            "<p><strong>0.3.0</strong> — Sidebar tab and header tab navigation primitives. Icon support on all button types.</p>" +
-            "<p><strong>0.2.0</strong> — Toast system with four semantic variants. Popup system with header/body/actions.</p>" +
-            "<p><strong>0.1.0</strong> — First pass at buttons, dropdowns, inputs, and checkboxes.</p>" +
-            '<p style="margin-bottom: 0">This entry list is long enough to run past the popup\'s height — notice the header above and the Close button below stay put while only this body scrolls.</p>';
+            '<p style="margin-top: 0">Width is a plain `size` here (720): there\'s no named size this popup is picking from, same as its title and buttons are just set directly for this instance.</p>' +
+            "<p><strong>0.4.0</strong>: Added the checkbox-dropdown multiselect. Searchbar now closes on outside click. Fixed the numeric input stepper not respecting its max.</p>" +
+            "<p><strong>0.3.0</strong>: Sidebar tab and header tab navigation primitives. Icon support on all button types.</p>" +
+            "<p><strong>0.2.0</strong>: Toast system with four semantic variants. Popup system with header/body/actions.</p>" +
+            "<p><strong>0.1.0</strong>: First pass at buttons, dropdowns, inputs, and checkboxes.</p>" +
+            '<p style="margin-bottom: 0">This entry list is long enough to run past the popup\'s height: notice the header above and the Close button below stay put while only this body scrolls.</p>';
           container.appendChild(body);
 
           const actions = document.createElement("div");

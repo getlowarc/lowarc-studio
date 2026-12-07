@@ -70,7 +70,7 @@
         if (!entry) {
           showToast({
             variant: "error",
-            message: preset.entry ? `Entry file "${preset.entry}" is missing — check the run config.` : "This project has no entry file set.",
+            message: preset.entry ? `Entry file "${preset.entry}" is missing. Check the run config.` : "This project has no entry file set.",
           });
           if (!(await editRunConfig())) return; // cancelled: nothing changed, so nothing to retry
           try {
@@ -177,7 +177,7 @@
           appendConsoleLine("info", "Run ended.");
         } else {
           (event.payload.errors || []).forEach((e) => appendConsoleLine("error", e));
-          showToast({ variant: "error", message: "Run failed — see the Run tab." });
+          showToast({ variant: "error", message: "Run failed. See the Run tab." });
         }
       });
 

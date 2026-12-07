@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <script src="theme.js"></script>
-    <title>LowArc Studio — Settings</title>
+    <title>LowArc Studio: Settings</title>
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="primitives-shared.css" />
     <link rel="stylesheet" href="primitives.css" />
@@ -594,7 +594,7 @@
         mount(container, ctx) {
           const body = document.createElement("div");
           body.className = "popup-body";
-          body.textContent = `This removes "${ctx.target.name}" — anything using it switches to System. This can't be undone.`;
+          body.textContent = `This removes "${ctx.target.name}". Anything using it switches to System. This can't be undone.`;
           container.appendChild(body);
 
           const actions = document.createElement("div");

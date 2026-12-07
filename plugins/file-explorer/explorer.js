@@ -555,10 +555,10 @@ async function openContextMenu(x, y, target) {
 
 function copyPathToClipboard(path) {
   if (!navigator.clipboard || !navigator.clipboard.writeText) {
-    showError(`Clipboard isn't available here — path: ${path}`);
+    showError(`Clipboard isn't available here. Path: ${path}`);
     return;
   }
-  navigator.clipboard.writeText(path).catch(() => showError(`Couldn't copy — path: ${path}`));
+  navigator.clipboard.writeText(path).catch(() => showError(`Couldn't copy. Path: ${path}`));
 }
 
 function beginCreate(dir, isDir) {

@@ -195,7 +195,7 @@
       // already run is enough: no re-init needed.
       getAppVersionLabel().then((version) => {
         const logo = document.getElementById("app-logo-icon");
-        if (version) logo.dataset.tooltip = `LowArc Studio — ${version}`;
+        if (version) logo.dataset.tooltip = `LowArc Studio ${version}`;
       });
 
       // ---------- Global keyboard shortcuts ----------

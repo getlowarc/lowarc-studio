@@ -113,7 +113,7 @@
         }
         const iframe = await ensurePluginMounted(pluginId);
         if (!iframe) {
-          showToast({ variant: "error", message: "That plugin has nothing to open — its command can't run." });
+          showToast({ variant: "error", message: "That plugin has nothing to open: its command can't run." });
           return;
         }
         iframe.contentWindow.postMessage({ type: "emit", event: "lowarc:runCommand", payload: { commandId } }, "*");

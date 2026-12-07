@@ -96,7 +96,7 @@ async function loadIntoDoc(doc, ext, bytes) {
     if (ext === ".gltf") {
       throw new Error(
         messageOf(e) +
-          " — a .gltf that keeps its buffers or textures in separate files cannot be opened" +
+          ". A .gltf that keeps its buffers or textures in separate files cannot be opened" +
           " here, because a viewer is handed the one file's bytes and nothing else. Use a .glb."
       );
     }

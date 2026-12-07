@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <script src="theme.js"></script>
-    <title>LowArc Studio — Export</title>
+    <title>LowArc Studio: Export</title>
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="primitives-shared.css" />
     <link rel="stylesheet" href="primitives.css" />
@@ -73,7 +73,7 @@
             <input id="export-output" class="input" type="text" readonly placeholder="Choose a folder…" />
             <button type="button" class="btn btn-md btn-outline" id="choose-output">Browse…</button>
           </div>
-          <div class="field-hint">A new, non-colliding folder is created here — nothing already in it is touched.</div>
+          <div class="field-hint">A new, non-colliding folder is created here. Nothing already in it is touched.</div>
         </div>
 
         <label class="checkbox-row">
@@ -177,12 +177,12 @@
         } else if (e.data.event === "export-ended") {
           if (payload.ok) {
             setProgress(progressEl, 1);
-            appendLog(`Done — exported to ${payload.path}`);
+            appendLog(`Done: exported to ${payload.path}`);
             showToast({ variant: "success", message: "Export finished." });
           } else {
             progressEl.classList.remove("is-visible");
             (payload.errors || []).forEach((err) => appendLog(err, true));
-            showToast({ variant: "error", message: "Export failed — see the log below." });
+            showToast({ variant: "error", message: "Export failed. See the log below." });
           }
           setExporting(false);
         }

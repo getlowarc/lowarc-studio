@@ -476,6 +476,16 @@ Folder". Never "OK", never "Submit".
 
 **WRD-3.** Ordinary punctuation. No em dashes in UI strings; use a comma, a colon or a full stop.
 
+**WRD-3a.** The one exception is the ellipsis, and it is `…` rather than three full stops.
+A label ends in one when the command needs something more from you before it does anything:
+"New Project…" wants a name, "Export…" wants a folder, "Browse…" wants a file,
+"Modules…" is where you go to install one. A command that is finished the moment it runs takes
+no ellipsis, even when it opens a window: "About LowArc Studio" and "Keyboard Shortcuts" open a
+popup and only show you something, so they end there, the same as "Save" or "Run". The test is
+whether the command is waiting on you, not whether a window appeared. A placeholder awaiting input
+("Search settings…") and an operation still going ("Loading…") are the other two uses, and
+both are ordinary.
+
 **WRD-4.** No exclamation marks.
 
 **WRD-5.** Name the thing the user named it. If they called the folder `src`, the message says `src`.

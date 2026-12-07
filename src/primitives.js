@@ -1577,7 +1577,7 @@ function createManagerPage(config) {
       sub.className = "item-sub";
       const bits = [item.version ? `v${item.version}` : item.id];
       if (item.disabled) bits.push("Disabled");
-      sub.textContent = bits.join(" — ");
+      sub.textContent = bits.join(", ");
       stack.appendChild(name);
       stack.appendChild(sub);
       btn.appendChild(stack);
@@ -1616,7 +1616,7 @@ function createManagerPage(config) {
     }
     const note = document.createElement("div");
     note.className = "field-hint detail-tab-note";
-    note.textContent = `No README.md — here's what this ${config.nounSingular.toLowerCase()} declares:`;
+    note.textContent = `No README.md. Here's what this ${config.nounSingular.toLowerCase()} declares:`;
     panel.appendChild(note);
     for (const field of config.detailFields(item)) {
       panel.appendChild(detailField(field));

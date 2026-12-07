@@ -303,7 +303,7 @@ function render(path, symbols) {
     // ROW-4: this panel narrows to the sidebar floor, so assume the name does not fit. The line
     // number rides along here rather than on the row, which is where it used to be -- a row-level
     // title would have covered the label's own and hidden the thing ROW-4 is asking for.
-    nameEl.title = `${symbol.name} — line ${symbol.line}`;
+    nameEl.title = `${symbol.name}, line ${symbol.line}`;
     main.appendChild(nameEl);
     row.appendChild(main);
 
