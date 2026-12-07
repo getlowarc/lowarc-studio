@@ -39,6 +39,26 @@
   padding-top: 4px;
 }
 
+/* KEY-4. Each of these is a real <button> styled with `all: unset`, which drops the UA focus ring
+   along with everything else, and none of them had a rule putting one back: measured on the real
+   stylesheet, focusing any of them changed no painted property at all. Grouped here rather than
+   folded into the focus block in primitives-shared.css because these controls are the host's, not
+   part of what PLG-1 hands every plugin.
+
+   The `:focus-visible` on each selector is also what makes this work at all. A plain
+   `:focus-visible { ... }` default loses to `.toast-close { all: unset }` on source order --
+   primitives.css loads after primitives-shared.css, and both are one class deep. Adding the
+   pseudo-class puts these a step above the `all: unset` rules whatever the file order is. */
+.searchbar-clear:focus-visible,
+.toast-close:focus-visible,
+.popup-close:focus-visible,
+.menu-dropdown-item:focus-visible,
+.sidebar-tab:focus-visible,
+.tab:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
 .dropdown-menu-group-label:hover .dropdown-menu-group-chevron,
 .dropdown-menu-group-label:focus-visible .dropdown-menu-group-chevron {
   background: var(--bg-hover);

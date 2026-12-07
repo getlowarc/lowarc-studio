@@ -235,6 +235,13 @@ a {
   height: 13px;
 }
 
+/* KEY-4. `all: unset` above removed the UA ring. Inset rather than outset because these sit flush
+   against the top of the window and <body> clips: there is 0px of room above them for a ring. */
+.titlebar-btn:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+
 .titlebar-btn:hover {
   background: var(--bg-hover);
   color: var(--fg);

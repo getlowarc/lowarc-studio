@@ -444,6 +444,23 @@ that it is open, never that something nearer the user is open too.
 
 **KEY-4.** Focus is always visible. Never remove an outline without replacing it.
 
+**KEY-4a.** `all: unset` removes the focus ring too, and says nothing about having done it. Reading
+the rule above as "look for `outline: none`" finds one site in this codebase and misses ten: every
+`all: unset` control had been Tab-reachable with no visible focus whatsoever since it was written -
+the window buttons, both tab strips, the toast and popup close buttons, the menu items, the
+searchbar's clear button and the numeric steppers. A hidden control counts as well: a checkbox is
+`opacity: 0` at 0x0 so `.checkbox-box` can stand in for it, which means the ring was being painted
+on something invisible. Ring whatever the user actually sees.
+
+The replacement must also out-specify the rule that removed it. `all: unset` on a class is one
+class deep, so a bare `:focus-visible { ... }` default ties with it and loses on file order --
+primitives.css loads after primitives-shared.css. Putting `:focus-visible` on the selector itself
+wins whatever the order is.
+
+Offset outward by 2px, except where that would be clipped: inward by 2px when the control sits
+against a clipping edge. Three do - a dropdown option inside the menu's own padding, a stepper 1px
+inside `.numeric-input`, and a window button flush with the top of the window.
+
 **KEY-5.** A command belongs in the command palette as well as its menu or button.
 
 ---
@@ -606,6 +623,7 @@ writing its rule here first.
 - [ ] Escape is handled in the document's one handler, not in the new surface (KEY-2b)
 - [ ] Escape dismisses anything you made dismissable (KEY-2)
 - [ ] Nothing reachable by hover alone (GRD-7)
+- [ ] A control styled with `all: unset` has a focus ring put back (KEY-4a)
 - [ ] Labels are Title Case, sentences are sentence case (WRD-1)
 - [ ] Verb-phrase buttons, no em dashes, no exclamation marks (WRD-2, WRD-3, WRD-4)
 - [ ] Works at the panel floor width (PAN-3)

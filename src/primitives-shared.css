@@ -291,8 +291,22 @@
 
 .btn:focus-visible,
 .input:focus-visible,
-.dropdown-trigger:focus-visible,
-.checkbox-row:focus-visible {
+.dropdown-trigger:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* KEY-4. `.checkbox-row:focus-visible` used to sit in the group above, and it could never fire: the
+   row is a <label>, nothing gives it a tabindex, and a label is not focusable. The element that
+   actually takes focus is the checkbox inside it, which is deliberately `opacity: 0` at 0x0 so the
+   .checkbox-box can stand in for it -- so the UA's own ring was being painted on something
+   invisible and zero-sized. Every checkbox in the app was Tab-reachable with no visible focus at
+   all, and the dead selector was what made it look handled.
+
+   Ring the stand-in instead, via the same `input + .checkbox-box` sibling pattern this file already
+   uses for `:checked`. One rule covers all of them, the multiselect dropdown options included,
+   since those are a .checkbox-row too. */
+.checkbox-row input[type="checkbox"]:focus-visible + .checkbox-box {
   outline: 2px solid var(--cyan);
   outline-offset: 2px;
 }
@@ -418,8 +432,23 @@
   color: var(--fg-dim);
 }
 
+/* KEY-4. This was a bare `outline: none` with nothing replacing it, so focus on the field changed
+   absolutely nothing -- measured: every painted property identical before and after focus. The
+   removal was not gratuitous, though: .numeric-input is `overflow: hidden` and the input sits only
+   1px inside it (the wrapper's border), so an outward ring is clipped to almost nothing. Same
+   problem .dropdown-option has, so the same answer -- turn the offset inward. The ring then lands
+   inside the text portion and stops short of the steppers. */
 .numeric-input input:focus-visible {
-  outline: none;
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+
+/* KEY-4. `all: unset` on the steppers below takes the UA focus ring with it, and nothing put one
+   back, so these were Tab-reachable with nothing to see. Inset like the input above, and for the
+   same reason: .numeric-input is `overflow: hidden` and a stepper sits 1px from its edge. */
+.numeric-steppers button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
 }
 
 .numeric-steppers {
