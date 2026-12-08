@@ -610,7 +610,7 @@
           const statusHeight = document.querySelector(".status-bar").getBoundingClientRect().height;
           const dividerHeight = 4; // the fixed 4px row between the center view and the console
           const available = shellHeight - menuHeight - statusHeight - dividerHeight;
-          shell.style.setProperty("--console-height", `${Math.max(PANELS.console.min, available)}px`);
+          shell.style.setProperty("--console-height", `${Math.max(panelFloor, available)}px`);
         } else {
           applyPanel("console"); // restores the normal, persisted (draggable) size
         }
