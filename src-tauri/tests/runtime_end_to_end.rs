@@ -94,7 +94,7 @@ fn runs_a_process_module_end_to_end_via_its_own_request_stop() {
     let (log, messages) = collecting_logger();
     let stop_flag = Arc::new(AtomicBool::new(false));
 
-    let result = runtime::start_run(&entry, &project_dir, &modules_dir, 30, serde_json::json!({}), stop_flag, log, runtime::runtime_loader::DebugHooks::disabled());
+    let result = runtime::start_run(&entry, &project_dir, &modules_dir, Some(30), serde_json::json!({}), stop_flag, log, runtime::runtime_loader::DebugHooks::disabled());
 
     assert!(result.is_ok(), "expected the run to complete cleanly, got {result:?}");
     let messages = messages.lock();
@@ -134,7 +134,7 @@ fn a_manifest_field_nothing_reads_is_warned_about_without_stopping_the_run() {
         &entry,
         &project_dir,
         &modules_dir,
-        30,
+        Some(30),
         serde_json::json!({}),
         Arc::new(AtomicBool::new(false)),
         log,
@@ -205,7 +205,7 @@ fn a_provider_speaking_the_wrong_contract_version_is_warned_about_not_dropped() 
         &entry,
         &project_dir,
         &modules_dir,
-        30,
+        Some(30),
         serde_json::json!({}),
         Arc::new(AtomicBool::new(false)),
         log,
@@ -250,7 +250,7 @@ fn an_external_stop_flag_ends_a_run_that_never_asks_to_stop_itself() {
     });
 
     let started = std::time::Instant::now();
-    let result = runtime::start_run(&entry, &project_dir, &modules_dir, 30, serde_json::json!({}), stop_flag, log, runtime::runtime_loader::DebugHooks::disabled());
+    let result = runtime::start_run(&entry, &project_dir, &modules_dir, Some(30), serde_json::json!({}), stop_flag, log, runtime::runtime_loader::DebugHooks::disabled());
 
     assert!(result.is_ok(), "expected the run to complete cleanly, got {result:?}");
     assert!(started.elapsed() < Duration::from_secs(10), "run should have ended promptly once the external flag was set");
@@ -288,7 +288,7 @@ fn pausing_then_stepping_advances_exactly_one_frame_at_a_time() {
     let stop_flag_for_thread = stop_flag.clone();
     // A high target_fps means the loop is always ready to tick the instant it's allowed to, so the
     // test doesn't have to line itself up against a real frame interval.
-    let handle = std::thread::spawn(move || runtime::start_run(&entry, &project_dir, &modules_dir, 200, serde_json::json!({}), stop_flag_for_thread, log, debug));
+    let handle = std::thread::spawn(move || runtime::start_run(&entry, &project_dir, &modules_dir, Some(200), serde_json::json!({}), stop_flag_for_thread, log, debug));
 
     std::thread::sleep(Duration::from_millis(300)); // let the module actually start up before pausing it
     pause_flag.store(true, Ordering::SeqCst);
@@ -341,7 +341,7 @@ fn a_frame_count_breakpoint_pauses_the_run_automatically() {
     let debug = DebugHooks { pause_flag: pause_flag.clone(), step_request: Arc::new(AtomicU32::new(0)), breakpoints, on_frame };
 
     let stop_flag_for_thread = stop_flag.clone();
-    let handle = std::thread::spawn(move || runtime::start_run(&entry, &project_dir, &modules_dir, 200, serde_json::json!({}), stop_flag_for_thread, log, debug));
+    let handle = std::thread::spawn(move || runtime::start_run(&entry, &project_dir, &modules_dir, Some(200), serde_json::json!({}), stop_flag_for_thread, log, debug));
 
     // Nothing else gates this run, so if the breakpoint didn't fire it would be well past frame 3
     // within this window: generous to absorb a slow PowerShell process startup, not because
@@ -364,4 +364,101 @@ fn a_frame_count_breakpoint_pauses_the_run_automatically() {
     stop_flag.store(true, Ordering::SeqCst);
     let result = handle.join().unwrap();
     assert!(result.is_ok(), "expected the run to complete cleanly, got {result:?}");
+}
+
+/// A module whose only job is to report, at start, exactly what settings it was handed.
+fn write_settings_fixture(modules_dir: &std::path::Path, id: &str) {
+    let dir = modules_dir.join(id);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("manifest.json"), format!(r#"{{"id":"{id}","name":"{id}","priority":1,"requires":[]}}"#)).unwrap();
+    std::fs::write(
+        dir.join("process.json"),
+        r#"{"command":"powershell","args":["-NoProfile","-ExecutionPolicy","Bypass","-File","module.ps1"],"wantsFrames":true}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("module.ps1"),
+        format!(
+            r#"
+while ($line = [Console]::In.ReadLine()) {{
+    if ([string]::IsNullOrWhiteSpace($line)) {{ continue }}
+    $msg = $line | ConvertFrom-Json
+    switch ($msg.phase) {{
+        "compile" {{ $reply = @{{ ok = $true }} }}
+        "start" {{
+            $seen = $msg.settings | ConvertTo-Json -Compress
+            $log = @{{ log = @{{ severity = "info"; message = "{id} saw $seen" }} }} | ConvertTo-Json -Compress
+            [Console]::Out.WriteLine($log); [Console]::Out.Flush()
+            $reply = @{{ ok = $true }}
+        }}
+        "frame" {{
+            $stop = @{{ requestStop = $true }} | ConvertTo-Json -Compress
+            [Console]::Out.WriteLine($stop); [Console]::Out.Flush()
+            $reply = @{{ ok = $true }}
+        }}
+        "stop" {{ $reply = @{{ ok = $true }} }}
+        default {{ $reply = @{{ ok = $false; error = "unknown phase" }} }}
+    }}
+    [Console]::Out.WriteLine(($reply | ConvertTo-Json -Compress)); [Console]::Out.Flush()
+    if ($msg.phase -eq "stop") {{ break }}
+}}
+"#
+        ),
+    )
+    .unwrap();
+}
+
+/// project.json's `settings` reaches the module it names, SLICED to that module's own entry, and a
+/// module the project never configured still starts -- with an empty object rather than the whole
+/// map or a null. Both halves matter: handing every module the whole map would leak one module's
+/// config into every other, and handing a null would break any module that deserialises settings
+/// into a struct of defaults.
+#[test]
+fn per_module_settings_reach_only_the_module_they_name() {
+    if !cfg!(windows) {
+        return; // fixture is a PowerShell script, like the rest of this file
+    }
+
+    let modules_dir = temp_dir("settings_slice_modules");
+    write_settings_fixture(&modules_dir, "alpha");
+    write_settings_fixture(&modules_dir, "beta");
+
+    let project_dir = temp_dir("settings_slice_project");
+    std::fs::write(
+        project_dir.join("project.json"),
+        r#"{"requires":[{"id":"alpha","version":"*"},{"id":"beta","version":"*"}],
+            "settings":{"alpha":{"colour":"red"}}}"#,
+    )
+    .unwrap();
+
+    let entry = project_dir.join("main.txt");
+    std::fs::write(&entry, "hello").unwrap();
+
+    let (log, messages) = collecting_logger();
+    let result = runtime::start_run(
+        &entry,
+        &project_dir,
+        &modules_dir,
+        Some(30),
+        serde_json::json!({}),
+        Arc::new(AtomicBool::new(false)),
+        log,
+        runtime::runtime_loader::DebugHooks::disabled(),
+    );
+    assert!(result.is_ok(), "expected a clean run, got {result:?}");
+
+    let messages = messages.lock();
+    let joined = messages.join("\n");
+    assert!(
+        joined.contains(r#"alpha saw {"colour":"red"}"#),
+        "alpha should receive its own settings object, got {joined}"
+    );
+    assert!(
+        joined.contains("beta saw {}"),
+        "beta was never configured, so it should receive an empty object, got {joined}"
+    );
+    assert!(
+        !joined.contains(r#"beta saw {"alpha""#),
+        "beta must not see alpha's configuration: {joined}"
+    );
 }

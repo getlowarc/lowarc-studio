@@ -6,6 +6,7 @@
 
 use crate::runtime::manifest::{Dependency, Manifest, ModuleInfo};
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
@@ -19,6 +20,22 @@ pub struct ProjectPreset {
     /// checked for on the frontend before start_dev_run is even called, so this stays a plain
     /// String rather than an Option: "not set" and "empty string" are the same thing here.
     pub entry: String,
+    /// The frame rate this project runs at. The PROJECT owns this, not the editor: an app written
+    /// to run at 30 stays at 30 on anyone's machine, and an exported copy keeps it. Studio's own
+    /// `dev_run_target_fps` and the CLI's bare `--fps` are only the fallback for a project that
+    /// doesn't say; an explicit `--fps` at the call site still overrides, the same way `--entry`
+    /// overrides this file's `entry`.
+    #[serde(rename = "targetFps", skip_serializing_if = "Option::is_none")]
+    pub target_fps: Option<u32>,
+    /// Per-module configuration, keyed by module id: `{"vector-canvas": {"width": 1280}}`. Handed
+    /// to each module at its `start` phase, sliced to its own entry, and carried into an export so
+    /// the built app opens the same window the dev run did.
+    ///
+    /// Distinct from Studio's settings.json, which is the editor's own state and belongs to the
+    /// person rather than the project. Window title, size and vsync are properties of the app
+    /// being built, so they travel with it.
+    #[serde(skip_serializing_if = "Map::is_empty")]
+    pub settings: Map<String, Value>,
 }
 
 impl ProjectPreset {
@@ -439,5 +456,47 @@ mod tests {
         let errors = resolve(&preset, &modules_dir).expect_err("mod-b's mandatory requirement must still fail resolution");
         assert!(errors.iter().any(|e| e.contains("missing")), "error should name the missing module: {errors:?}");
         assert_eq!(errors.len(), 1, "the same missing id should only be reported once, not once per referencing module: {errors:?}");
+    }
+
+    /// A preset that says nothing about frame rate or settings must still load, and must say
+    /// "unset" rather than inventing a rate: the fallback belongs to the caller (Studio's own
+    /// setting, or the CLI's default), and it can only apply it if it can tell the two apart.
+    #[test]
+    fn a_preset_without_a_rate_or_settings_reports_them_as_unset() {
+        let dir = temp_dir("preset_bare");
+        std::fs::write(dir.join("project.json"), r#"{"requires":[],"entry":"main.js"}"#).unwrap();
+        let preset = ProjectPreset::load(&dir).expect("a preset with no settings should still load");
+        assert_eq!(preset.target_fps, None, "an unset rate must be None, not a guessed default");
+        assert!(preset.settings.is_empty(), "settings should default to empty, not null");
+    }
+
+    #[test]
+    fn a_preset_carries_its_own_frame_rate_and_per_module_settings() {
+        let dir = temp_dir("preset_full");
+        std::fs::write(
+            dir.join("project.json"),
+            r#"{"requires":[],"entry":"main.js","targetFps":30,
+                "settings":{"vector-canvas":{"width":1280,"vsync":true}}}"#,
+        )
+        .unwrap();
+        let preset = ProjectPreset::load(&dir).expect("a preset with settings should load");
+        assert_eq!(preset.target_fps, Some(30), "the project pins its own rate");
+        assert_eq!(
+            preset.settings["vector-canvas"]["width"], 1280,
+            "a module's settings should survive verbatim: {:?}", preset.settings
+        );
+    }
+
+    /// Saving a preset that configures nothing must not write `"targetFps": null` or an empty
+    /// settings object into a file a person hand-edits. create_project writes exactly this.
+    #[test]
+    fn saving_a_bare_preset_writes_no_empty_keys() {
+        let dir = temp_dir("preset_roundtrip");
+        ProjectPreset { entry: "main.js".into(), ..Default::default() }.save(&dir).expect("save should succeed");
+        let text = std::fs::read_to_string(dir.join("project.json")).unwrap();
+        assert!(!text.contains("targetFps"), "an unset rate should be absent, not null: {text}");
+        assert!(!text.contains("settings"), "empty settings should be absent: {text}");
+        let back = ProjectPreset::load(&dir).expect("what save wrote must load again");
+        assert_eq!(back.entry, "main.js");
     }
 }

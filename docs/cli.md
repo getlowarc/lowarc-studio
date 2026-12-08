@@ -16,11 +16,16 @@ projects built on LowArc, and a repro command you can paste into a bug report.
 | | |
 | --- | --- |
 | `--entry <path>` | Entry file, relative to the project directory. Overrides `project.json`'s own `entry`. |
-| `--fps <n>` | Target frames per second. Default 60. |
+| `--fps <n>` | Target frames per second. Overrides `project.json`'s own `targetFps`. Default 60 when neither says. |
 
 `--entry` exists because a freshly created project has no entry at all: `create_project` writes
 `{"requires":[]}`, and Studio fills the rest in through a file picker that a terminal has no
 equivalent of. Without the flag such a project would be unrunnable from the command line.
+
+`--fps` overrides the project the same way `--entry` does, and for the same reason: a flag typed
+at the call site is a deliberate choice for this one run. Left off, the **project's own `targetFps`
+wins** -- an app written to run at 30 runs at 30 on anyone's machine, and in an exported copy too.
+Only when neither says does the 60 apply.
 
 `--fps` is deliberately **not** read from Studio's `devRunTargetFps` setting. That is a preference
 for the IDE's dev-run panel, and a headless tool that silently changed behaviour based on it would

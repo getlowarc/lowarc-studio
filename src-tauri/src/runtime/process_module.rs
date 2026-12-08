@@ -204,8 +204,14 @@ impl ProcessModule {
     /// nothing to do. Reported at Warn so it reaches the dev-run console and an export's diagnostics
     /// log alike, without failing the module. Degrading is the intended behavior, being silent
     /// about it was not.
+    /// `settings` is the WHOLE run's settings map, keyed by module id; this hands the module only
+    /// its own entry. Slicing here rather than at the caller is what keeps a module's own parsing
+    /// simple: it still receives one flat object and never has to know its own id. A module with no
+    /// entry gets `{}`, not null, so a module that deserialises into a struct of defaults still
+    /// works whether or not the project mentioned it.
     pub fn start(&self, settings: &Value) -> bool {
-        let reply = self.request(&json!({"phase": "start", "settings": settings, "items": self.compile_items}));
+        let mine = settings.get(&self.id).cloned().unwrap_or_else(|| json!({}));
+        let reply = self.request(&json!({"phase": "start", "settings": mine, "items": self.compile_items}));
         if !Self::ok(&reply) {
             (self.log)(LogLevel::Error, &format!(
                 "[{}] OnStart threw: {}", self.name, reply.get("error").and_then(|e| e.as_str()).unwrap_or("")

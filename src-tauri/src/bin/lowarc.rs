@@ -49,7 +49,9 @@ fn fail(message: &str) -> ! {
 struct RunArgs {
     project: PathBuf,
     entry: Option<String>,
-    fps: u32,
+    /// None means "the project decides". Only an explicit --fps overrides project.json's
+    /// targetFps, the same way --entry overrides its entry.
+    fps: Option<u32>,
 }
 
 /// Hand-rolled rather than pulling in an argument-parsing crate: this is one subcommand and two
@@ -57,7 +59,7 @@ struct RunArgs {
 fn parse_run_args(rest: &[String]) -> Result<RunArgs, String> {
     let mut project: Option<PathBuf> = None;
     let mut entry: Option<String> = None;
-    let mut fps: u32 = 60;
+    let mut fps: Option<u32> = None;
 
     let mut i = 0;
     while i < rest.len() {
@@ -69,10 +71,11 @@ fn parse_run_args(rest: &[String]) -> Result<RunArgs, String> {
             }
             "--fps" => {
                 let value = rest.get(i + 1).ok_or("--fps needs a number")?;
-                fps = value.parse::<u32>().map_err(|_| format!("--fps expects a whole number, got \"{value}\""))?;
-                if fps == 0 {
+                let parsed = value.parse::<u32>().map_err(|_| format!("--fps expects a whole number, got \"{value}\""))?;
+                if parsed == 0 {
                     return Err("--fps must be at least 1".into());
                 }
+                fps = Some(parsed);
                 i += 2;
             }
             other if other.starts_with('-') => return Err(format!("unknown option \"{other}\"")),
@@ -189,7 +192,7 @@ mod tests {
     fn parses_a_project_directory_with_defaults() {
         let args = parse_run_args(&["some/project".to_string()]).expect("a bare project dir is valid");
         assert_eq!(args.project, PathBuf::from("some/project"));
-        assert_eq!(args.fps, 60, "fps should default rather than being required");
+        assert_eq!(args.fps, None, "an unspecified fps must defer to the project, not pin 60");
         assert!(args.entry.is_none());
     }
 
@@ -198,7 +201,7 @@ mod tests {
         let args = parse_run_args(&["--fps".into(), "30".into(), "proj".into(), "--entry".into(), "src/main.txt".into()])
             .expect("options should not have to follow the positional argument");
         assert_eq!(args.project, PathBuf::from("proj"));
-        assert_eq!(args.fps, 30);
+        assert_eq!(args.fps, Some(30));
         assert_eq!(args.entry.as_deref(), Some("src/main.txt"));
     }
 

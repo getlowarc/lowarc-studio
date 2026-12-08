@@ -64,7 +64,7 @@ fn the_input_module_publishes_real_keyboard_mouse_and_gamepad_shape() {
     let modules_dir_c = modules_dir.clone();
     let stop_flag_for_thread = stop_flag.clone();
     let handle = std::thread::spawn(move || {
-        runtime::start_run(&entry_c, &project_dir_c, &modules_dir_c, 30, serde_json::json!({}), stop_flag_for_thread, noop_logger(), debug)
+        runtime::start_run(&entry_c, &project_dir_c, &modules_dir_c, Some(30), serde_json::json!({}), stop_flag_for_thread, noop_logger(), debug)
     });
 
     let deadline = std::time::Instant::now() + Duration::from_secs(10);

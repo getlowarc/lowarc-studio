@@ -76,7 +76,7 @@ fn warn_about_contract_versions(modules: &[ModuleInfo], log: &LogFn) {
                             "\"{}\" provides {} {}, but \"{}\" asked for {}. Its entry is still gathered; \"{}\" may not understand it.",
                             provider.manifest.id,
                             dep.contract,
-                            if speaks.is_some() { provision.version.clone() } else { format!("\"{}\", which is not a version,", provision.version) },
+                            if speaks.is_some() { provision.version.clone() } else { format!("\"{}\", which is not a version", provision.version) },
                             consumer.manifest.id,
                             dep.version,
                             consumer.manifest.id
@@ -85,6 +85,45 @@ fn warn_about_contract_versions(modules: &[ModuleInfo], log: &LogFn) {
                 }
             }
         }
+    }
+}
+
+/// The rate a run ticks at when neither the caller nor the project names one.
+pub const DEFAULT_TARGET_FPS: u32 = 60;
+
+/// Highest wins: an explicit override from the caller (a typed `--fps`), then the project's own
+/// pinned rate, then the default.
+///
+/// A free function with its own tests rather than one inline expression, because the inline version
+/// shipped wrong once: it took a bare `u32` from the caller, which cannot distinguish "the user
+/// asked for 60" from "nobody said, so 60", and so let a CLI default silently outrank a project
+/// that had pinned its rate.
+fn resolve_target_fps(caller_override: Option<u32>, project: Option<u32>) -> u32 {
+    caller_override.or(project).unwrap_or(DEFAULT_TARGET_FPS)
+}
+
+#[cfg(test)]
+mod target_fps_tests {
+    use super::{resolve_target_fps, DEFAULT_TARGET_FPS};
+
+    #[test]
+    fn an_explicit_override_beats_the_project() {
+        assert_eq!(resolve_target_fps(Some(60), Some(30)), 60);
+    }
+
+    #[test]
+    fn the_project_beats_the_default_when_no_one_overrides() {
+        assert_eq!(resolve_target_fps(None, Some(30)), 30, "a project that pinned its rate must not lose to the default");
+    }
+
+    #[test]
+    fn the_default_applies_only_when_nobody_says() {
+        assert_eq!(resolve_target_fps(None, None), DEFAULT_TARGET_FPS);
+    }
+
+    #[test]
+    fn an_override_applies_with_no_project_rate() {
+        assert_eq!(resolve_target_fps(Some(144), None), 144);
     }
 }
 
@@ -97,7 +136,7 @@ pub fn start_run(
     entry_file: &Path,
     project_dir: &Path,
     modules_dir: &Path,
-    target_fps: u32,
+    target_fps: Option<u32>,
     settings: Value,
     stop_flag: Arc<AtomicBool>,
     log: LogFn,
@@ -105,6 +144,13 @@ pub fn start_run(
 ) -> Result<(), Vec<String>> {
     let preset = project::ProjectPreset::load(project_dir).map_err(|e| vec![e])?;
     let modules = project::resolve(&preset, modules_dir)?;
+
+    // Precedence, highest first: an explicit override from the caller (a typed `--fps`), then the
+    // project's own pinned rate, then the default. `target_fps` is an Option precisely so the first
+    // two can be told apart: a bare number could not distinguish "the user asked for 60" from
+    // "nobody said, so 60", and the project would then lose to a default it should outrank.
+    let target_fps = resolve_target_fps(target_fps, preset.target_fps);
+    let settings = if preset.settings.is_empty() { settings } else { serde_json::Value::Object(preset.settings.clone()) };
 
     warn_about_unknown_fields(&modules, &log);
     warn_about_contract_versions(&modules, &log);

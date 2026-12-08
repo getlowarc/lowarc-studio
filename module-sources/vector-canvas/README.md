@@ -99,14 +99,36 @@ Closing the window ends the run, the same way any module asking to stop does.
 
 ## Settings
 
-Read once, at start:
+Read once, at start. Set them in the project's own `project.json`, under this module's id:
+
+```json
+{
+  "requires": [{ "id": "vector-canvas", "version": "*" }],
+  "entry": "main.js",
+  "targetFps": 60,
+  "settings": {
+    "vector-canvas": { "title": "My App", "width": 1280, "height": 720 }
+  }
+}
+```
 
 | Setting | Default | |
 | --- | --- | --- |
 | `title` | `"LowArc"` | Window title |
 | `width` / `height` | `960` / `640` | Initial size, in logical pixels |
 | `resizable` | `true` | |
-| `vsync` | `true` | A driver refusing the request just changes frame pace, it isn't an error |
+| `vsync` | `false` | See below. A driver refusing the request just changes frame pace, it isn't an error |
+
+### Why vsync is off by default
+
+The runtime's driver owns the frame clock and paces every module, drawing or not. A blocking swap
+inside this module's `frame` reply makes the display a second clock, and because the tick is
+sequential that clock then paces audio, input and everything else. Measured on a 60Hz display: a
+`targetFps` of 144 achieved 60.3. It also charges the wait to this module's `duration_ms` in the
+frame trace, so the renderer looks expensive while it is idle.
+
+LowArc runs apps that may have no window at all, so the clock cannot live here. Set `"vsync": true`
+to hand pacing to the display instead, and set `targetFps` to match the panel if you do.
 
 ## No display available
 

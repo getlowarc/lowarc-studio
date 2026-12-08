@@ -135,7 +135,7 @@ fn start_dev_run(
     let preset = runtime::project::ProjectPreset::load(&project)?;
     let modules = runtime::project::resolve(&preset, &AppPaths::modules()).map_err(|errors| errors.join("\n"))?;
 
-    let scratch = write_dev_run_launch(&entry, &modules)?;
+    let scratch = write_dev_run_launch(&entry, &modules, &preset)?;
     let host = dev_run_host_path()?;
 
     // spawn_piped's own working directory is the scratch dir purely so a module that resolves
@@ -170,7 +170,11 @@ fn start_dev_run(
 /// returned and `source` is the real entry file, both ABSOLUTE, since run_from_launch_dir joins each
 /// against the launch dir, and joining an absolute path yields it unchanged, so the export-shaped
 /// LaunchConfig doubles as a dev-run one with no changes to how it's read.
-fn write_dev_run_launch(entry: &std::path::Path, modules: &[runtime::manifest::ModuleInfo]) -> Result<PathBuf, String> {
+fn write_dev_run_launch(
+    entry: &std::path::Path,
+    modules: &[runtime::manifest::ModuleInfo],
+    preset: &runtime::project::ProjectPreset,
+) -> Result<PathBuf, String> {
     // Nanos, not just the pid: one Studio session starts many runs, so a pid alone isn't unique
     // across them the way it is for the per-process temp dirs elsewhere in this crate.
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
@@ -178,13 +182,13 @@ fn write_dev_run_launch(entry: &std::path::Path, modules: &[runtime::manifest::M
     std::fs::create_dir_all(&scratch).map_err(|e| format!("Could not create the dev-run scratch folder: {e}"))?;
 
     let launch = runtime::LaunchConfig {
-        target_fps: settings::load().dev_run_target_fps,
+        // The project pins its own rate; Studio's setting is only the fallback for one that
+        // doesn't say. See ProjectPreset::target_fps.
+        target_fps: preset.target_fps.unwrap_or_else(|| settings::load().dev_run_target_fps),
         source: entry.to_string_lossy().into_owned(),
         modules: modules.iter().map(|m| m.folder.to_string_lossy().into_owned()).collect(),
         diagnostics_log: false,
-        // Per-module settings aren't sourced from anywhere real yet. That is config handed to game
-        // modules at start, a separate concept from Studio's own settings.json.
-        settings: serde_json::json!({}),
+        settings: serde_json::Value::Object(preset.settings.clone()),
     };
     let text = serde_json::to_string_pretty(&launch).map_err(|e| e.to_string())?;
     std::fs::write(scratch.join("launch.json"), text).map_err(|e| format!("Could not write the dev-run launch.json: {e}"))?;
@@ -211,7 +215,8 @@ mod dev_run_launch_tests {
             manifest: runtime::manifest::Manifest::default(),
         }];
 
-        let scratch = write_dev_run_launch(&entry, &modules).expect("writing the launch file should succeed");
+        let preset = runtime::project::ProjectPreset::default();
+        let scratch = write_dev_run_launch(&entry, &modules, &preset).expect("writing the launch file should succeed");
         let launch = runtime::LaunchConfig::read(&scratch).expect("the run side must be able to read what this wrote");
 
         assert_eq!(launch.source, entry.to_string_lossy(), "the entry path should survive verbatim");

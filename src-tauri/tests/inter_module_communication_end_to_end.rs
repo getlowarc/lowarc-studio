@@ -177,7 +177,7 @@ fn a_module_sees_its_dependency_publish_within_the_same_frame() {
     let (log, messages) = collecting_logger();
     let stop_flag = Arc::new(AtomicBool::new(false));
 
-    let result = runtime::start_run(&entry, &project_dir, &modules_dir, 30, serde_json::json!({}), stop_flag, log, runtime::runtime_loader::DebugHooks::disabled());
+    let result = runtime::start_run(&entry, &project_dir, &modules_dir, Some(30), serde_json::json!({}), stop_flag, log, runtime::runtime_loader::DebugHooks::disabled());
 
     assert!(result.is_ok(), "expected the run to complete cleanly, got {result:?}");
     let messages = messages.lock();
@@ -207,7 +207,7 @@ fn a_module_only_sees_shared_state_from_modules_it_requires() {
     let (log, messages) = collecting_logger();
     let stop_flag = Arc::new(AtomicBool::new(false));
 
-    let result = runtime::start_run(&entry, &project_dir, &modules_dir, 30, serde_json::json!({}), stop_flag, log, runtime::runtime_loader::DebugHooks::disabled());
+    let result = runtime::start_run(&entry, &project_dir, &modules_dir, Some(30), serde_json::json!({}), stop_flag, log, runtime::runtime_loader::DebugHooks::disabled());
 
     assert!(result.is_ok(), "expected the run to complete cleanly, got {result:?}");
     let messages = messages.lock();

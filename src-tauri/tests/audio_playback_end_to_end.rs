@@ -212,7 +212,7 @@ fn the_audio_module_plays_a_real_file_and_reports_when_it_finishes() {
     // to, not gated on a slow frame interval: same reasoning runtime_end_to_end.rs's own
     // pause/step test uses.
     let handle = std::thread::spawn(move || {
-        runtime::start_run(&entry_c, &project_dir_c, &modules_dir_c, 200, serde_json::json!({}), stop_flag_for_thread, noop_logger(), debug)
+        runtime::start_run(&entry_c, &project_dir_c, &modules_dir_c, Some(200), serde_json::json!({}), stop_flag_for_thread, noop_logger(), debug)
     });
 
     let deadline = std::time::Instant::now() + Duration::from_secs(10);
@@ -292,7 +292,7 @@ fn pausing_holds_position_and_resuming_continues_it() {
     let modules_dir_c = modules_dir.clone();
     let stop_flag_for_thread = stop_flag.clone();
     let handle = std::thread::spawn(move || {
-        runtime::start_run(&entry_c, &project_dir_c, &modules_dir_c, 30, serde_json::json!({}), stop_flag_for_thread, noop_logger(), debug)
+        runtime::start_run(&entry_c, &project_dir_c, &modules_dir_c, Some(30), serde_json::json!({}), stop_flag_for_thread, noop_logger(), debug)
     });
 
     // Free-runs (engine's own pause_flag starts false) until the breakpoint above fires at

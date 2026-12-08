@@ -12,6 +12,16 @@ means reading back through the commit log.
 
 ### Added
 
+- **Per-module settings, from `project.json`.** A `settings` object keyed by module id is handed to
+  each module at its `start` phase, sliced to its own entry, and carried into an export. The pipe
+  for this already existed end to end (`start_run` took a settings value, `LaunchConfig` carried
+  one) and nothing had ever filled it, so every documented module setting was unreachable: a
+  `vector-canvas` window was always 960x640 titled "LowArc", whatever the project wanted.
+- **`targetFps` in `project.json`.** The project pins its own frame rate, so an app written to run
+  at 30 runs at 30 on anyone's machine and in an exported copy. Studio's `devRunTargetFps` and the
+  CLI's default are now only the fallback for a project that doesn't say; an explicit `--fps` still
+  overrides, the same way `--entry` already overrides the project's `entry`.
+
 - The About box, the logo tooltip and `lowarc --version` all report the major's name alongside the
   number ("0.58.6 Daedalus"), through one `version::label()`, so no build can have three surfaces
   disagreeing about what it is.
@@ -34,6 +44,14 @@ means reading back through the commit log.
 
 ### Changed
 
+- **`vector-canvas` no longer vsyncs by default.** The driver owns the frame clock and paces every
+  module, drawing or not. A blocking swap inside the canvas's `frame` reply made the display a
+  second clock, and because the tick is sequential it paced audio and input too: measured on a 60Hz
+  display, a 144fps target achieved 60.3. It also charged the idle wait to the canvas's
+  `duration_ms`, so the frame trace blamed the renderer for waiting. LowArc runs apps that may have
+  no window at all, so the clock cannot live in the renderer. Set `"vsync": true` per project to
+  hand pacing back to the display.
+
 - The 3D Viewer plugin draws with [Winding](https://github.com/getlowarc/winding) instead of
   three.js, which is no longer bundled (see `NOTICE` and the plugin's own CHANGELOG for what the
   swap cost and bought). It now needs WebGPU, since WebGPU has no software rasterizer to fall back
@@ -55,6 +73,15 @@ means reading back through the commit log.
 - Comments cut back throughout, and most em dashes replaced with ordinary punctuation.
 
 ### Fixed
+
+- Maximizing the console no longer rearranges the whole window. The handler read a `min` key its
+  panel definition no longer had, so the height became `NaNpx`; that made `grid-template-rows`
+  invalid at computed-value time, the declaration fell back to `none`, and all five rows became
+  auto-sized -- a 200px menu row holding a 34px bar, the editor squeezed, and the status bar
+  floating above a gap.
+
+- The contract-version warning no longer prints a doubled comma when a provider declares a range
+  where a version belongs.
 
 - The Terminal no longer hangs when you type `exit`. On Windows the pty reader never reports
   end-of-file when the shell exits, so the backend never noticed it had gone, never told the panel,

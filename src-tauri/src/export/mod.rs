@@ -78,11 +78,12 @@ pub fn export_folder(options: &ExportOptions, runtime_exe: &Path, log: &dyn Fn(&
 
     log("Writing launch.json...");
     let launch = LaunchConfig {
-        target_fps: options.target_fps,
+        // An exported app keeps the rate it was built to run at, whoever runs it.
+        target_fps: preset.target_fps.unwrap_or(options.target_fps),
         source: preset.entry,
         modules: module_rel_paths,
         diagnostics_log: options.diagnostics_log,
-        settings: serde_json::json!({}),
+        settings: serde_json::Value::Object(preset.settings),
     };
     let launch_text = serde_json::to_string_pretty(&launch).map_err(|e| vec![e.to_string()])?;
     std::fs::write(target_dir.join("launch.json"), launch_text).map_err(|e| vec![format!("Could not write launch.json: {e}")])?;

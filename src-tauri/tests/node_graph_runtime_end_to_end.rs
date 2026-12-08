@@ -120,7 +120,7 @@ fn run_to_frame_and_capture(entry: &std::path::Path, project_dir: &std::path::Pa
     let modules_dir = modules_dir.to_path_buf();
     let stop_flag_for_thread = stop_flag.clone();
     let handle =
-        std::thread::spawn(move || runtime::start_run(&entry, &project_dir, &modules_dir, 200, serde_json::json!({}), stop_flag_for_thread, noop_logger(), debug));
+        std::thread::spawn(move || runtime::start_run(&entry, &project_dir, &modules_dir, Some(200), serde_json::json!({}), stop_flag_for_thread, noop_logger(), debug));
 
     let deadline = std::time::Instant::now() + Duration::from_secs(10);
     while last_trace.lock().is_none() {

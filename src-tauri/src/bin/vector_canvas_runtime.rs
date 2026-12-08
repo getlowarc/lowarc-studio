@@ -97,8 +97,17 @@ struct WindowSettings {
 }
 
 impl Default for WindowSettings {
+    /// vsync is OFF by default, which is not the usual choice for something that draws, and is
+    /// deliberate. The runtime's driver owns the frame clock and paces every module, drawing or
+    /// not; a blocking swap inside this module's `frame` reply makes the display a SECOND clock,
+    /// and because the tick is sequential it then paces audio, input and everything else too.
+    /// Measured on a 60Hz display: a 144fps target achieved 60.3. It also charges the vsync wait
+    /// to this module's `duration_ms` in the frame trace, so the renderer looks expensive while
+    /// idle. LowArc runs apps that may have no window at all, so the clock cannot live here.
+    /// Projects that want the display to pace them set `"vsync": true` and can then lower
+    /// `targetFps` to match the panel.
     fn default() -> Self {
-        Self { title: "LowArc".into(), width: 960, height: 640, resizable: true, vsync: true }
+        Self { title: "LowArc".into(), width: 960, height: 640, resizable: true, vsync: false }
     }
 }
 

@@ -3,6 +3,16 @@
 All notable changes to the Vector Canvas module are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## 0.3.0 - 2026-12-08
+
+### Changed
+
+- `vsync` now defaults to **false**. The runtime's driver owns the frame clock and paces every module, drawing or not; a blocking swap inside this module's `frame` reply made the display a second clock, and because the tick is sequential it paced audio, input and everything else too. Measured on a 60Hz display, a 144fps target achieved 60.3. It also charged the wait to this module's `duration_ms`, so the renderer looked expensive while idle. Set `"vsync": true` to hand pacing back to the display.
+
+### Fixed
+
+- Settings are reachable at all. `title`, `width`, `height`, `resizable` and `vsync` were all documented but unreachable: nothing ever populated the settings a module receives at start, so every window was 960x640 titled "LowArc". They now come from `project.json`'s `settings`, under this module's id.
+
 ## 0.2.1 - 2026-09-11
 
 ### Fixed
